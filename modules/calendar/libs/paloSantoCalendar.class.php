@@ -28,7 +28,7 @@ define ('EVENTO_MENSUAL', 6);   // Evento se repite mensualmente
 define ('COLOR_EVENTO_OMISION', '#3366CC');  // Color a usar para mostrar el recordatorio
 define ('CALENDAR_DATE_FORMAT', 'Y-m-dP');
 define ('CALENDAR_DATETIME_FORMAT', 'Y-m-d\TH:i:sP');
-define ('PALOCALENDAR_EMAIL_REGEXP', '/^("?([^"]*)"?\s*)?<?([a-z0-9]+([\._\-]?[a-z0-9]+[_\-]?)*@[a-z0-9]+([\._\-]?[a-z0-9]+)*(\.[a-z0-9]{2,4})+)>?$/');
+define ('PALOCALENDAR_EMAIL_REGEXP', '/^("?([^"]*)"?\s*)?<?([a-z0-9]+([\._\-]?[a-z0-9]+[_\-]?)*@[a-z0-9]+([\._\-]?[a-z0-9]+)*(\.[a-z0-9]{2,63})+)>?$/');
 
 require_once dirname(__FILE__).'/agendaMailer.class.php';
 

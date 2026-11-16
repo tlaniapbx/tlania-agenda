@@ -1366,7 +1366,6 @@ function redimensionarImagen($ruta1,$ruta2,$ancho,$alto)
     $anchoTmp = imagesx($img);
     $altoTmp = imagesy($img);
     if(($ancho > $anchoTmp || $alto > $altoTmp)){
-        ImageDestroy($img);
         return true;
     }
 

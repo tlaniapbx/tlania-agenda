@@ -802,12 +802,10 @@ class core_AddressBook
                 Header("Content-type: image/png");
                 $im = imagecreatefromPng($image);
                 ImagePng($im); // Mostramos la imagen
-                ImageDestroy($im); // Liberamos la memoria que ocupaba la imagen
             }else{
                 Header("Content-type: image/jpeg");
                 $im = imagecreatefromJpeg($image);
                 ImageJpeg($im); // Mostramos la imagen
-                ImageDestroy($im); // Liberamos la memoria que ocupaba la imagen
             }
         }else{
             Header("Content-type: image/png");

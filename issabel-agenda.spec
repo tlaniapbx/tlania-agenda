@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 4
+Release: 5
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -102,6 +102,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-5
+- Drop imagedestroy() calls (deprecated on PHP 8.5, no-op since PHP 8.0);
+  accept top-level domains longer than four letters in reminder emails.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-4
 - Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: no php-PHPMailer (mails
   through sendmail -t -i, RFC 2047/MIME headers), festival only
