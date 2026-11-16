@@ -11,43 +11,46 @@ $(document).ready(function(){
             var dd = $(this).children(':last-child').children(':first-child').children(':last-child').children(':first-child').attr("style", "visibility: hidden;");
     });
 
+    // Call and transfer links carry the contact in data attributes
+    $(document).on('click', 'a.agenda-call', function(e) {
+        e.preventDefault();
+        callContact($(this).attr('data-id'), $(this).attr('data-type'));
+    });
+    $(document).on('click', 'a.agenda-transfer', function(e) {
+        e.preventDefault();
+        transferCall($(this).attr('data-id'), $(this).attr('data-type'));
+    });
 });
 
-function callContact(idContact,typeContact){
+// Session token (CSRF) rendered in the page by the module
+function agendaCsrfToken()
+{
+    return $('input[name="agenda_csrf"]').first().val() || '';
+}
+
+function addressBookAction(action, idContact, typeContact)
+{
     var arrAction = new Array();
     arrAction["menu"]="address_book";
-    arrAction["action"]="call2phone";
+    arrAction["action"]=action;
     arrAction["rawmode"]="yes";
-    arrAction["idContact"]=idContact;
-    arrAction["typeContact"]=typeContact;
+    arrAction["idContact"]=String(idContact);
+    arrAction["typeContact"]=String(typeContact);
+    arrAction["agenda_csrf"]=agendaCsrfToken();
 
     request("index.php", arrAction, false,
         function(arrData,statusResponse,error){
             if(error != ''){
                 alert(error);
-            }else{
-                //se rrealiza la llamada.
             }
         }
     );
+}
+
+function callContact(idContact,typeContact){
+    addressBookAction("call2phone", idContact, typeContact);
 }
 
 function transferCall(idContact,typeContact){
-    var arrAction = new Array();
-    arrAction["menu"]="address_book";
-    arrAction["action"]="transfer_call";
-    arrAction["rawmode"]="yes";
-    arrAction["idContact"]=idContact;
-    arrAction["typeContact"]=typeContact;
-
-    request("index.php", arrAction, false,
-        function(arrData,statusResponse,error){
-            if(error != ''){
-                alert(error);
-            }else{
-                //se realiza la transferencia de llamada.
-            }
-        }
-    );
+    addressBookAction("transfer_call", idContact, typeContact);
 }
-

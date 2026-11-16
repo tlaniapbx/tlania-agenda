@@ -23,10 +23,7 @@
   $Id: paloSantoAdressBook.class.php, Thu 20 May 2021 06:54:46 PM EDT, nicolas@issabel.com
  */
 
-//ini_set("display_errors", true);
-if (file_exists("/var/lib/asterisk/agi-bin/phpagi-asmanager.php")) {
-    require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
-}
+require_once dirname(__FILE__).'/agendaSecurity.lib.php';
 global $arrConf;
 //include_once("$arrConf[basePath]/libs/paloSantoACL.class.php");
 
@@ -34,11 +31,11 @@ class paloAdressBook {
     var $_DB;
     var $errMsg;
 
-    function __construct(&$pDB)
+    function __construct($pDB)
     {
-        // Se recibe como parámetro una referencia a una conexión paloDB
+        // Se recibe como parámetro una conexión paloDB o un DSN
         if (is_object($pDB)) {
-            $this->_DB =& $pDB;
+            $this->_DB = $pDB;
             $this->errMsg = $this->_DB->errMsg;
         } else {
             $dsn = (string)$pDB;
@@ -105,11 +102,14 @@ a array with the field "total" containing the total of records.
             foreach($arrDevices as $k => $dev)
                 $arrIDs[] = $dev['id'];
 
-            $query = "SELECT * FROM contact WHERE telefono in (".implode(',',$arrIDs).") and directory='internal' and status='isPublic'";
+            $query = "SELECT * FROM contact WHERE telefono IN (".
+                implode(',', array_fill(0, count($arrIDs), '?')).
+                ") AND directory='internal' AND status='isPublic'";
 
-            $result = $this->_DB->fetchTable($query, true, array());
+            $result = $this->_DB->fetchTable($query, true, $arrIDs);
             if (!is_array($result)) {
-                    $this->errMsg = $this->_DB->errMsg;
+                $this->errMsg = $this->_DB->errMsg;
+                return $arrData;
             }
 
             foreach($result as $k => $contact){
@@ -134,14 +134,14 @@ a array with the field "total" containing the total of records.
             $query   = "SELECT *, telefono work_phone FROM contact WHERE $where";
 
             $result=$this->_DB->getFirstRowQuery($query, true, $params);
-            if(!$result && $result==null && count($result) < 1)
+            if (!is_array($result) || count($result) < 1)
                 return;
             else
                 return $result;
         }
         else if($directory == "internal" && $isAdminGroup){
             $matriz = $this->getDeviceFreePBX_Completed($dsn,1,0,"telefono",$id,FALSE);
-            if(count($matriz)>0) {
+            if(is_array($matriz) && count($matriz)>0) {
                 $result = $matriz[0];
                 if(!$result['exists_on_address_book_db'])
                     unset($result['id']);
@@ -200,75 +200,140 @@ a array with the field "total" containing the total of records.
         else return false;
     }
 
-    function Call2Phone($data_connection, $origen, $destino, $channel, $description)
+    /**
+     * Click-to-call: ring the user's own device ($channel, from the devices
+     * table) and, once answered, dial $destino in from-internal.
+     */
+    function Call2Phone($origen, $destino, $channel, $description)
     {
-        $command_data['origen'] = $origen;
-        $command_data['destino'] = $destino;
-        $command_data['channel'] = $channel;
-        $command_data['description'] = $description;
-        return $this->AsteriskManager_Originate($data_connection['host'], $data_connection['user'], $data_connection['password'], $command_data);
+        if (!agendaValidDialString($origen) || !agendaValidDialString($destino)) {
+            $this->errMsg = _tr('Invalid phone number');
+            return FALSE;
+        }
+        if (!agendaValidDevice($channel)) {
+            $this->errMsg = _tr('Invalid device');
+            return FALSE;
+        }
+        $astman = agendaAmiConnect();
+        if (is_null($astman)) {
+            $this->errMsg = _tr('Error when connecting to Asterisk Manager');
+            return FALSE;
+        }
+        $r = $astman->send_request('Originate', $this->Originate($origen, $destino, $channel, $description));
+        $astman->disconnect();
+        return self::_amiSuccess($r);
     }
 
-    function TranferCall($data_connection, $origen, $destino, $channel, $description)
+    /**
+     * Blind transfer: the call the user's device ($channel) is in is looked up
+     * over AMI (CoreShowChannels), and the bridged peer is redirected to
+     * $destino in from-internal.
+     */
+    function TransferCall($origen, $destino, $channel)
     {
-        exec("/usr/sbin/asterisk -rx 'core show channels concise' | grep ^$channel",$arrConsole,$flagStatus);
-        if($flagStatus == 0){
-            $arrData = explode("!",$arrConsole[0]);
-            $command_data['origen']  = $origen;
-            $command_data['destino'] = $destino;
-            $command_data['channel'] = $arrData[12]; // $arrData[0] tiene mi canal de conversa, $arrData[12] tiene el canal con quies estoy conversando
-            $command_data['description'] = $description;
-            return $this->AsteriskManager_Redirect($data_connection['host'], $data_connection['user'], $data_connection['password'], $command_data);
+        if (!agendaValidDialString($destino)) {
+            $this->errMsg = _tr('Invalid phone number');
+            return FALSE;
         }
-        return false;
-    }
-
-    function AsteriskManager_Redirect($host, $user, $password, $command_data) {
-        $astman = new AGI_AsteriskManager();
-
-        if (!$astman->connect("$host", "$user" , "$password")) {
-            $this->errMsg = _tr("Error when connecting to Asterisk Manager");
-        } else{
-            $salida = $astman->Redirect($command_data['channel'], "", $command_data['destino'], "from-internal", "1");
-
+        if (!agendaValidDevice($channel)) {
+            $this->errMsg = _tr('Invalid device');
+            return FALSE;
+        }
+        $astman = agendaAmiConnect();
+        if (is_null($astman)) {
+            $this->errMsg = _tr('Error when connecting to Asterisk Manager');
+            return FALSE;
+        }
+        $peer = $this->_findBridgedPeer($astman, $channel);
+        if (is_null($peer)) {
             $astman->disconnect();
-            if (strtoupper($salida["Response"]) != "ERROR") {
-                return explode("\n", $salida["Response"]);
-            }else return false;
+            return FALSE;
         }
-        return false;
+        $r = $astman->send_request('Redirect', array(
+            'Channel'   =>  $peer,
+            'Exten'     =>  $destino,
+            'Context'   =>  'from-internal',
+            'Priority'  =>  1,
+        ));
+        $astman->disconnect();
+        return self::_amiSuccess($r);
     }
 
-    function AsteriskManager_Originate($host, $user, $password, $command_data) {
-        $astman = new AGI_AsteriskManager();
-
-        if (!$astman->connect("$host", "$user" , "$password")) {
-            $this->errMsg = _tr("Error when connecting to Asterisk Manager");
-        } else{
-            $parameters = $this->Originate($command_data['origen'], $command_data['destino'], $command_data['channel'], $command_data['description']);
-
-            $salida = $astman->send_request('Originate', $parameters);
-
-            $astman->disconnect();
-            if (strtoupper($salida["Response"]) != "ERROR") {
-                return explode("\n", $salida["Response"]);
-            }else return false;
-        }
-        return false;
+    private static function _amiSuccess($r)
+    {
+        return is_array($r) && isset($r['Response']) && strcasecmp($r['Response'], 'Success') == 0;
     }
 
+    /* Channel bridged with a live channel of $device, or NULL. */
+    private function _findBridgedPeer($astman, $device)
+    {
+        $actionid = 'agenda-'.bin2hex(random_bytes(6));
+        $r = $astman->send_request('CoreShowChannels', array('ActionID' => $actionid));
+        if (!self::_amiSuccess($r)) return NULL;
+
+        $channels = array();
+        for ($i = 0; $i < 10000; $i++) {
+            $ev = $astman->wait_response(TRUE, TRUE);
+            if (!is_array($ev) || count($ev) == 0) break;
+            if (!isset($ev['Event'])) continue;
+            if (isset($ev['ActionID']) && $ev['ActionID'] !== $actionid) continue;
+            if (strcasecmp($ev['Event'], 'CoreShowChannelsComplete') == 0) break;
+            if (strcasecmp($ev['Event'], 'CoreShowChannel') == 0 && isset($ev['Channel']))
+                $channels[] = $ev;
+        }
+
+        $prefix = strtolower($device).'-';
+        foreach ($channels as $own) {
+            if (strpos(strtolower($own['Channel']), $prefix) !== 0) continue;
+            if (!isset($own['BridgeId']) || $own['BridgeId'] === '') continue;
+            foreach ($channels as $other) {
+                if ($other['Channel'] !== $own['Channel'] && isset($other['BridgeId'])
+                    && $other['BridgeId'] === $own['BridgeId']
+                    && agendaValidChannelName($other['Channel']))
+                    return $other['Channel'];
+            }
+        }
+        return NULL;
+    }
+
+    /* Parameters of the click-to-call Originate action. */
     function Originate($origen, $destino, $channel="", $description="")
     {
         $parameters = array();
         $parameters['Channel']      = $channel;
-        $parameters['CallerID']     = "$description <$origen>";
+        $parameters['CallerID']     = agendaAmiText($description)." <$origen>";
         $parameters['Exten']        = $destino;
         $parameters['Context']      = "from-internal";
         $parameters['Priority']     = 1;
-        $parameters['Application']  = "";
-        $parameters['Data']         = "";
+        $parameters['Timeout']      = 30000;
+        $parameters['Async']        = 'true';
 
         return $parameters;
+    }
+
+    /* cidname/<number> lookup entry for incoming calls (asterisk database). */
+    static function setCidName($telefono, $name)
+    {
+        if (!agendaValidDialString($telefono)) return FALSE;
+        $astman = agendaAmiConnect();
+        if (is_null($astman)) return FALSE;
+        $r = $astman->send_request('DBPut', array(
+            'Family'    =>  'cidname',
+            'Key'       =>  $telefono,
+            'Val'       =>  agendaAmiText($name),
+        ));
+        $astman->disconnect();
+        return self::_amiSuccess($r);
+    }
+
+    static function delCidName($telefono)
+    {
+        if (!agendaValidDialString($telefono)) return FALSE;
+        $astman = agendaAmiConnect();
+        if (is_null($astman)) return FALSE;
+        $r = $astman->send_request('DBDel', array('Family' => 'cidname', 'Key' => $telefono));
+        $astman->disconnect();
+        return self::_amiSuccess($r);
     }
 
     function Obtain_Protocol_from_Ext($dsn, $id)
@@ -398,25 +463,24 @@ a array with the field "total" containing the total of records.
         }
     }
 
-    function getMailsFromVoicemail()
+    /* mailbox => email of every voicemail.conf mailbox that has one */
+    function getMailsFromVoicemail($path = "/etc/asterisk/voicemail.conf")
     {
         $result = array();
-        $path = "/etc/asterisk/voicemail.conf";
-        $lines = file($path);
+        $lines = is_readable($path) ? file($path) : FALSE;
+        if (!is_array($lines)) return $result;
         foreach($lines as $line)
         {
-            if(preg_match("/([[:alnum:]]*) => /i",$line, $regs))
-            {
-        $arrVal = explode(",", $line);
-        if(count($arrVal)>1) {
-                $result[$regs[1]] = $arrVal[2];
-            }
+            if (preg_match('/^\s*([[:alnum:]]+)\s*=>\s*(.*)$/', $line, $regs)) {
+                $arrVal = explode(",", $regs[2]);
+                if (count($arrVal) > 2 && trim($arrVal[2]) !== '')
+                    $result[$regs[1]] = trim($arrVal[2]);
             }
         }
         return $result;
     }
 
-    function isEditablePublicContact($id, $id_user, $directory, $isAdminGroup=false, $dns)
+    function isEditablePublicContact($id, $id_user, $directory, $isAdminGroup, $dns)
     {
         //Solo se pueden editar los contactos externos por medio
         //de sus creadores o dueños.
@@ -428,7 +492,7 @@ a array with the field "total" containing the total of records.
             $query   = "SELECT * FROM contact WHERE id=? and iduser=? ";
 
             $result=$this->_DB->getFirstRowQuery($query, true, $params);
-            if(!$result && $result==null && count($result) < 1)
+            if (!is_array($result) || count($result) < 1)
                 return false;
             return $result;
         }
@@ -443,10 +507,10 @@ a array with the field "total" containing the total of records.
     $query = "SELECT seq FROM sqlite_sequence WHERE name='contact'";
     $result = $this->_DB->getFirstRowQuery($query);
     if($result === FALSE){
-        $this->errMsg = $pDB->errMsg;
+        $this->errMsg = $this->_DB->errMsg;
             return FALSE;
     }
-    return $result[0];
+    return (is_array($result) && isset($result[0])) ? (int)$result[0] : 0;
     }
 
 //Esta función redimensiona una imagen y la guarda. El parámetro $image contiene la ruta de la imagen a redireccionar, $width y $height son el ancho y alto original de la image, $new_width y $new_height son el nuevo ancho y alto, $format contiene el tipo de imagen (GIF,JPEG,PNG) y $destination es la ruta destino donde se guardará la imagen redimensionada, a esta ruta hay que agregar la extensión.

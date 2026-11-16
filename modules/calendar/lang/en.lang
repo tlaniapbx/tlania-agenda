@@ -158,5 +158,10 @@ $arrLangModule=array(
 "Deleting" => "Deleting",
 "Sending Request" => "Sending Request",
 "Download ical calendar" => "Download ical calendar",
+"Reminders can only call internal extensions" => "Reminders can only call internal extensions",
+"Text to speech is not available (install picotts or festival)" => "Text to speech is not available (install picotts or festival)",
+"Invalid request method" => "Invalid request method",
+"Invalid or expired form, please reload the page and try again" => "Invalid or expired form, please reload the page and try again",
+"The call couldn't be realized" => "The call couldn't be realized",
 );
 ?>

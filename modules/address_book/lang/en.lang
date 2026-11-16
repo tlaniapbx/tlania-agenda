@@ -81,6 +81,9 @@ $arrLangModule=array(
 "Public editable" => "Public editable",
 "Public not editable" => "Public not editable",
 "Private" => "Private",
-"contact_admin" => "There is no extension number associated with the current user. Please contact the administrator to assign it an extension"
+"contact_admin" => "There is no extension number associated with the current user. Please contact the administrator to assign it an extension",
+"Invalid phone number" => "Invalid phone number",
+"Invalid device" => "Invalid device",
+"Invalid or expired form, please reload the page and try again" => "Invalid or expired form, please reload the page and try again",
 );
 ?>

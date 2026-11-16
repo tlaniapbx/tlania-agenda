@@ -33,6 +33,7 @@ require_once("modules/calendar/configs/default.conf.php");
 $arrConf = array_merge($arrConf,$arrConfModule);
 
 require_once("modules/{$arrConf['module_name']}/libs/paloSantoCalendar.class.php");
+require_once(dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php');
 
 $arrConf = array_merge($arrConf,$arrConfModule);
 
@@ -70,7 +71,7 @@ class core_Calendar
      * Constructor
      *
      */
-    function core_Calendar()
+    function __construct()
     {
         global $arrConf;
 
@@ -199,11 +200,28 @@ class core_Calendar
     {
         global $arrConf;
 
-        return new paloSantoCalendar(
+        $pCalendar = new paloSantoCalendar(
             $this->_getDB($arrConf['dsn_conn_database']),
             $this->_leerIdUser(), 
             ROOT.'/modules/'.$arrConf['module_name'].'/themes/default',
             $arrConf['dir_outgoing']);
+        // Reminder calls go only to internal extensions (no toll fraud)
+        $pCalendar->reminderValidator = array($this, 'isInternalExtension');
+        return $pCalendar;
+    }
+
+    /**
+     * TRUE when $ext is an extension of the PBX (devices table). Reminders
+     * may call the event owner's extension or another internal extension,
+     * never an external number.
+     */
+    public function isInternalExtension($ext)
+    {
+        $dsn = generarDSNSistema('asteriskuser', 'asterisk', ROOT.'/');
+        if (is_null($dsn)) return FALSE;
+        $pDB = $this->_getDB($dsn);
+        if ($pDB->connStatus) return FALSE;
+        return agendaIsInternalExtension($pDB, (string)$ext);
     }
 
     /**
@@ -534,7 +552,7 @@ class core_Calendar
         if (!$this->_checkUserAuthorized('calendar')) return false;
 
         // Verificar presencia de ID del evento
-        if (!isset($id) || !preg_match('/^\d+$/', $id)) {
+        if (!isset($id) || !preg_match('/^\d+$/D', (string)$id)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid ID';
             $this->errMsg["fd"] = 'Event ID must be nonnegative integer';
@@ -638,7 +656,7 @@ class core_Calendar
         if (!$this->_checkUserAuthorized('calendar')) return false;
 
         // Verificar presencia de ID del evento
-        if (!isset($id) || !preg_match('/^\d+$/', $id)) {
+        if (!isset($id) || !preg_match('/^\d+$/D', (string)$id)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid ID';
             $this->errMsg["fd"] = 'Event ID must be nonnegative integer';

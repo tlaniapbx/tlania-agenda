@@ -24,8 +24,21 @@
 $root = $_SERVER["DOCUMENT_ROOT"];
 require_once("$root/modules/calendar/libs/core.class.php");
 
-class SOAP_Calendar extends core_Calendar
+/*
+ * The SOAP operations take one $request object, while core_Calendar (also used
+ * by the REST resource) takes the parameters one by one. PHP 8 refuses
+ * overrides with incompatible signatures, so this class wraps a core_Calendar
+ * instead of extending it; the SOAP operations are unchanged.
+ */
+class SOAP_Calendar
 {
+    /**
+     * Calendar implementation
+     *
+     * @var core_Calendar
+     */
+    private $core;
+
     /**
      * SOAP Server Object
      *
@@ -38,9 +51,9 @@ class SOAP_Calendar extends core_Calendar
      *
      * @param  object   $objSOAPServer     SOAP Server Object
      */
-    public function SOAP_Calendar($objSOAPServer)
+    public function __construct($objSOAPServer)
     {
-        parent::core_Calendar();
+        $this->core = new core_Calendar();
         $this->objSOAPServer = $objSOAPServer;
     }
 
@@ -51,7 +64,7 @@ class SOAP_Calendar extends core_Calendar
      */
     public static function getFP()
     {
-        return parent::getFP();
+        return core_Calendar::getFP();
     }
 
     /**
@@ -66,9 +79,10 @@ class SOAP_Calendar extends core_Calendar
      */
     public function listCalendarEvents($request)
     {
-        $return = parent::listCalendarEvents($request->startdate, $request->enddate);
+        $request = $this->_fillNullParam($request);
+        $return = $this->core->listCalendarEvents($request->startdate, $request->enddate);
         if(!$return){
-            $eMSG = parent::getError();
+            $eMSG = $this->core->getError();
             $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
         }
         return $return;
@@ -76,6 +90,7 @@ class SOAP_Calendar extends core_Calendar
 
     private function _fillNullParam($request)
     {
+        if (!is_object($request)) $request = new stdClass();
         foreach (array('id', 'startdate', 'enddate', 'subject', 'description',
             'asterisk_call', 'recording', 'call_to', 'reminder_timer',
             'color', 'emails_notification') as $k)
@@ -110,13 +125,13 @@ class SOAP_Calendar extends core_Calendar
      */
     public function addCalendarEvent($request)
     {
-        $this->_fillNullParam($request);
-        $return = parent::addCalendarEvent($request->startdate, $request->enddate,
+        $request = $this->_fillNullParam($request);
+        $return = $this->core->addCalendarEvent($request->startdate, $request->enddate,
             $request->subject, $request->description, $request->asterisk_call, 
             $request->recording, $request->call_to, $request->reminder_timer,
             $request->color, $request->emails_notification);
         if(!$return){
-            $eMSG = parent::getError();
+            $eMSG = $this->core->getError();
             $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
         }
         return array("return" => $return);
@@ -148,14 +163,14 @@ class SOAP_Calendar extends core_Calendar
      */
     public function editCalendarEvent($request)
     {
-        $this->_fillNullParam($request);
-        $return = parent::editCalendarEvent($request->id,
+        $request = $this->_fillNullParam($request);
+        $return = $this->core->editCalendarEvent($request->id,
             $request->startdate, $request->enddate,
             $request->subject, $request->description, $request->asterisk_call, 
             $request->recording, $request->call_to, $request->reminder_timer,
             $request->color, $request->emails_notification);
         if(!$return){
-            $eMSG = parent::getError();
+            $eMSG = $this->core->getError();
             $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
         }
         return array("return" => $return);
@@ -171,9 +186,10 @@ class SOAP_Calendar extends core_Calendar
      */
     public function delCalendarEvent($request)
     {
-        $return = parent::delCalendarEvent($request->id);
+        $request = $this->_fillNullParam($request);
+        $return = $this->core->delCalendarEvent($request->id);
         if(!$return){
-            $eMSG = parent::getError();
+            $eMSG = $this->core->getError();
             $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
         }
         return array("return" => $return);

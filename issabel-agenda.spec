@@ -3,21 +3,37 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 3
+Release: 4
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
-Requires(pre): issabelPBX >= 2.12.0-1
-Requires(pre): issabel-framework >= 5.0.0-1
-Requires: php-PHPMailer
 
-# commands: mv
-Requires: coreutils
-
-# commands: festival
-Requires: festival
+# %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess
+Requires(pre): coreutils
+Requires(pre): rpm
+Requires(post): issabel-framework >= 5.0.0-6
+Requires(preun): issabel-framework >= 5.0.0-6
+# obtenerClaveAMIAdmin(), generarDSNSistema() with encoded credentials,
+# SameSite session cookie, Smarty 5, PHP 8.5 framework
+Requires: issabel-framework >= 5.0.0-6
+# AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
+Requires: issabelPBX >= 2.12.0
+# address_book.db and calendar.db in SQLite (paloDB over PDO)
+Requires: php-pdo
+# contact pictures are re-encoded and resized
+Requires: php-gd
+# SOAP endpoints (scenarios/soap.php)
+Recommends: php-soap
+# RFC 2047 headers in the notification mails (a base64 fallback exists)
+Recommends: php-mbstring
+# optional gravatar pictures ($arrConfModule['gravatar'])
+Recommends: php-curl
+# notification mails go through /usr/sbin/sendmail -t -i (no PHPMailer)
+Recommends: postfix
+# Reminder text to speech: picotts.agi when present, else festival (not
+# packaged for EL10; the reminder call still rings without it)
+Recommends: festival
 
 Obsoletes: elastix-agenda
 
@@ -28,63 +44,45 @@ Issabel Module Agenda
 %setup -n %{name}-%{version}
 
 %install
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
-# Files provided by all Issabel modules
-mkdir -p    $RPM_BUILD_ROOT/var/www/html/
-mv modules/ $RPM_BUILD_ROOT/var/www/html/
+# Web modules
+mkdir -p %{buildroot}/var/www/html/modules/
+mv modules/address_book %{buildroot}/var/www/html/modules/
+mv modules/calendar     %{buildroot}/var/www/html/modules/
 
-# The following folder should contain all the data that is required by the installer,
-# that cannot be handled by RPM.
-mkdir -p    $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv setup/   $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+# Contact pictures (written by the web server, which runs as asterisk)
+mkdir -p %{buildroot}/var/www/address_book_images
+
+# Data the %%post scriptlet needs (menu.xml, setup/db)
+mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mv setup/   %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
 %pre
-#se crea el directorio address_book_images para contener imagenes de contactos
-ls /var/www/address_book_images &>/dev/null
-res=$?
-if [ $res -ne 0 ]; then
-    mkdir /var/www/address_book_images
-    chown asterisk.asterisk /var/www/address_book_images
-    chmod 755 /var/www/address_book_images
-    echo "creando directorio /var/www/address_book_images"
-fi
-
 mkdir -p /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 touch /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 if [ $1 -eq 2 ]; then
-    rpm -q --queryformat='%{VERSION}-%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 fi
 
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+read -r preversion < "$pathModule/preversion_%{modname}.info" || preversion=""
+rm -f "$pathModule/preversion_%{modname}.info"
 
-# Run installer script to fix up ACLs and add module to Issabel menus.
-issabel-menumerge /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/menu.xml
+# Add the modules to Issabel menus.
+issabel-menumerge "$pathModule/menu.xml"
 
-pathSQLiteDB="/var/www/db"
-mkdir -p $pathSQLiteDB
-preversion=`cat $pathModule/preversion_%{modname}.info`
-rm -f $pathModule/preversion_%{modname}.info
-
+# address_book.db and calendar.db (no other installer step is needed)
 if [ $1 -eq 1 ]; then #install
-  # The installer database
     issabel-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
-    issabel-dbprocess "update"  "$pathModule/setup/db" "$preversion"
+    issabel-dbprocess "update" "$pathModule/setup/db" "$preversion"
 fi
 
-# The installer script expects to be in /tmp/new_module
-mkdir -p /tmp/new_module/%{modname}
-cp -r /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/* /tmp/new_module/%{modname}/
-chown -R asterisk.asterisk /tmp/new_module/%{modname}
-
-php /tmp/new_module/%{modname}/setup/installer.php
-rm -rf /tmp/new_module
-
 %clean
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
 %preun
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
@@ -97,8 +95,25 @@ if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
 fi
 
 %files
-%defattr(-, root, root)
-%{_localstatedir}/www/html/*
-/usr/share/issabel/module_installer/*
+%defattr(-, root, root, -)
+/var/www/html/modules/address_book
+/var/www/html/modules/calendar
+%dir %attr(0755, asterisk, asterisk) /var/www/address_book_images
+/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-4
+- Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: no php-PHPMailer (mails
+  through sendmail -t -i, RFC 2047/MIME headers), festival only
+  recommended, no /tmp/new_module copy nor root-run installer, escaped rpm
+  query tags, %files owns only the two modules and the picture directory.
+- PHP 8: __construct constructors, SOAP classes wrap the core classes,
+  no count() on false/null, voicemail.conf parsing bounds.
+- Asterisk 24: click-to-call and transfer over AMI (CoreShowChannels and
+  Redirect, no asterisk -rx | grep), AMI admin secret from issabel.conf,
+  festival status through systemctl, call files renamed into the spool.
+- Security: every dialed value validated (digits, * and #), CSRF token on
+  every write and call action (REST included), reminders and the TTS test
+  call only to internal extensions, MicroSIP directory limited to the
+  user's own and public contacts, escaped grid output, CSV export
+  quoted with a formula guard, gravatar fetch opt-in with a timeout.

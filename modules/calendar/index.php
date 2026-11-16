@@ -30,6 +30,7 @@ function _moduleContent(&$smarty, $module_name)
 
     // TODO: si la funcionalidad vía REST es suficiente, considérese quitar
     require_once "modules/$module_name/libs/paloSantoCalendar.class.php";
+    require_once dirname(__FILE__, 2).'/address_book/libs/agendaSecurity.lib.php';
 
     load_language_module($module_name);
 
@@ -173,9 +174,9 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             ),
     ));
 
-    $json = new Services_JSON();
     $smarty->assign(array(
         'module_name'               =>  $module_name,
+        'CSRF_TOKEN'                =>  agendaCsrfToken(),
         'title'                     =>  _tr('Calendar'),
         'icon'                      =>  'modules/'.$module_name.'/images/agenda_calendar.png',
         'LBL_CREATE_EVENT'          =>  _tr('Create New Event'),
@@ -193,7 +194,8 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
         'SERVER_YEAR'               =>  date('Y'),
         'SERVER_MONTH'              =>  date('m') - 1,
 
-        'ARRLANG_MAIN'              =>  $json->encode(array(
+        // JSON inside <script>: <, >, & and quotes as \u escapes
+        'ARRLANG_MAIN'              =>  json_encode(array(
             'LBL_SAVE'              =>  _tr('Save'),
             'LBL_DELETE'            =>  _tr('Delete'),
             'LBL_CANCEL'            =>  _tr('Cancel'),
@@ -205,7 +207,7 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             'MSG_ERROR_CALLTO'      =>  _tr('call_to_error'),
             'MSG_ERROR_INVALID_EMAIL'=> _tr('email_no_valid'),
             'MSG_ERROR_NO_EMAILS'   =>  _tr('error_notification_emails'),
-        )),
+        ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
     ));
     $smarty->assign('EVENT_DIALOG',
         $oForm->fetchForm("$local_templates_dir/calendar_event_dialog.tpl", _tr('Calendar'), array()));
@@ -234,13 +236,28 @@ function handleJSON_display($smarty, $module_name, $local_templates_dir)
 
 function handleJSON_previewtts($smarty, $module_name, $local_templates_dir)
 {
-    $json = new Services_JSON();
     Header('Content-Type: application/json');
-    $response = array(
-        'message'   =>  previewTTS(getParameter('call_to'), getParameter('tts'))
-    );
+    $message = calendarPreviewGuard();
+    if (is_null($message)) {
+        $pDBAsterisk = new paloDB(generarDSNSistema('asteriskuser', 'asterisk'));
+        $message = previewTTS(
+            isset($_POST['call_to']) ? $_POST['call_to'] : NULL,
+            isset($_POST['tts']) ? $_POST['tts'] : NULL,
+            $pDBAsterisk);
+    }
+    $response = array('message' => $message);
     $response['status'] = is_null($response['message']) ? 'success' : 'error';
-    return $json->encode($response);
+    return json_encode($response);
+}
+
+/* The TTS test call places a call: POST with the session token only. */
+function calendarPreviewGuard()
+{
+    if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] != 'POST')
+        return _tr('Invalid request method');
+    if (!agendaCsrfRequestValid())
+        return _tr('Invalid or expired form, please reload the page and try again');
+    return NULL;
 }
 
 function handleJSON_searchcontacts($smarty, $module_name, $local_templates_dir)
@@ -313,7 +330,7 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
         array("select_directory_type" => "internal"),
         true);
     $oGrid->addFilterControl(
-        _tr("Filter applied ").$field." = $namePattern",
+        _tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'),
         $arrFilter,
         array("field" => "name","pattern" => ""));
 
@@ -324,7 +341,7 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
     $total = ($directory_type == 'external')
         ? $padress_book->getAddressBook(NULL, NULL, $field, $pattern, TRUE, $id_user)
         : $padress_book->getDeviceFreePBX($dsnAsterisk, NULL, NULL, $field, $pattern, TRUE);
-    $oGrid->setTotal($total[0]['total']);
+    $oGrid->setTotal((is_array($total) && isset($total[0]['total'])) ? (int)$total[0]['total'] : 0);
     $oGrid->setLimit($limit);
     $offset = $oGrid->calculateOffset();
     $arrResult = ($directory_type == 'external')

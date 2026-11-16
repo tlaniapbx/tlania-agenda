@@ -36,6 +36,7 @@ function _moduleContent(&$smarty, $module_name)
     //include module files
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoAdressBook.class.php";
+    include_once "modules/$module_name/libs/agendaSecurity.lib.php";
 
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
 
@@ -52,12 +53,8 @@ function _moduleContent(&$smarty, $module_name)
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    $pConfig = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
-    $arrConfig = $pConfig->leer_configuracion(false);
-
-    $dsn_agi_manager['password'] = $arrConfig['AMPMGRPASS']['valor'];
-    $dsn_agi_manager['host'] = $arrConfig['AMPDBHOST']['valor'];
-    $dsn_agi_manager['user'] = 'admin';
+    // AMI is reached through agendaAmiConnect() (127.0.0.1, admin, obtenerClaveAMIAdmin())
+    $dsn_agi_manager = NULL;
 
     //solo para obtener los devices (extensiones) creadas.
     $dsnAsterisk = generarDSNSistema('asteriskuser', 'asterisk');
@@ -65,6 +62,19 @@ function _moduleContent(&$smarty, $module_name)
     $pDB_2 = new paloDB($arrConf['dsn_conn_database2']); // acl
 
     $action = getAction();
+
+    // Every write and call action must carry the session token (CSRF)
+    $csrfError = addressBookCsrfGuard($action);
+    if (!is_null($csrfError)) {
+        if (in_array($action, array('call2phone', 'transfer_call'))) {
+            $jsonObject = new PaloSantoJSON();
+            $jsonObject->set_error($csrfError);
+            return $jsonObject->createJSON();
+        }
+        $smarty->assign("mb_title", _tr("ERROR"));
+        $smarty->assign("mb_message", $csrfError);
+        $action = 'report';
+    }
 
     $content = "";
     switch($action)
@@ -85,7 +95,7 @@ function _moduleContent(&$smarty, $module_name)
             $content = view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
             break;
         case "save":
-            if($_POST['address_book_options']=="address_from_csv")
+            if(isset($_POST['address_book_options']) && $_POST['address_book_options']=="address_from_csv")
                 $content = save_csv($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
             else
                 $content = save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
@@ -106,7 +116,11 @@ function _moduleContent(&$smarty, $module_name)
             $content = getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
             break;
         case 'microsip':
-            $content = addressBookMicrosip($pDB, $dsnAsterisk);
+            $pACL = new paloACL($pDB_2);
+            // printed directly (with or without rawmode), as before
+            header("Content-type: application/json; charset=utf-8");
+            echo addressBookMicrosip($pDB, $dsnAsterisk, $pACL->getIdUser($_SESSION["issabel_user"]));
+            $content = '';
             break;
         default:
             $content = report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
@@ -116,26 +130,37 @@ function _moduleContent(&$smarty, $module_name)
     return $content;
 }
 
+/* Error message when $action changes data or places a call without a valid
+ * session token, NULL otherwise. */
+function addressBookCsrfGuard($action)
+{
+    if (!in_array($action, array('save', 'commit', 'delete', 'call2phone', 'transfer_call'))) return NULL;
+    if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] != 'POST' || !agendaCsrfRequestValid())
+        return _tr('Invalid or expired form, please reload the page and try again');
+    return NULL;
+}
+
 function save_csv($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk)
 {
     //valido el tipo de archivo
-    if (!preg_match('/\.csv$/i', $_FILES['userfile']['name'])) {
+    if (!isset($_FILES['userfile']['name']) || !is_string($_FILES['userfile']['name'])
+        || !preg_match('/\.csv$/iD', $_FILES['userfile']['name'])) {
         $smarty->assign("mb_title", _tr("Validation Error"));
         $smarty->assign("mb_message", _tr("Invalid file extension.- It must be csv"));
     }else {
         if(is_uploaded_file($_FILES['userfile']['tmp_name'])) {
             //Funcion para cargar las extensiones
-            load_address_book_from_csv($smarty, $_FILES['userfile']['tmp_name'], $pDB, $pDB_2);
+            load_address_book_from_csv($smarty, $_FILES['userfile']['tmp_name'], $pDB, $pDB_2, $dsn_agi_manager);
         }else {
             $smarty->assign("mb_title", _tr("Error"));
-            $smarty->assign("mb_message", _tr("Possible file upload attack. Filename") ." :". $_FILES['userfile']['name']);
+            $smarty->assign("mb_message", _tr("Possible file upload attack. Filename") ." :". htmlspecialchars($_FILES['userfile']['name'], ENT_QUOTES, 'UTF-8'));
         }
     }
     $content = new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
     return $content;
 }
 
-function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2)
+function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2, $dsn_agi_manager = NULL)
 {
     $Messages = "";
     $arrayColumnas = array();
@@ -143,7 +168,7 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2)
     $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
 
     $result = isValidCSV($ruta_archivo, $arrayColumnas);
-    if($result != 'true'){
+    if($result !== true){
         $smarty->assign("mb_title",_tr("Error"));
         $smarty->assign("mb_message", $result);
         return;
@@ -155,36 +180,38 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2)
 
     if ($hArchivo) {
         //Linea 1 header ignorada
-        $tupla = fgetcsv($hArchivo, 4096, ",");
+        $tupla = fgetcsv($hArchivo, 4096, ",", '"', "");
+        $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["issabel_user"]);
+        $col = function ($tupla, $i, $default = '') use ($arrayColumnas) {
+            return (isset($arrayColumnas[$i]) && isset($tupla[$arrayColumnas[$i]]))
+                ? $tupla[$arrayColumnas[$i]] : $default;
+        };
         //Desde linea 2 son datos
-        while ($tupla = fgetcsv($hArchivo, 4096, ","))
+        while ($tupla = fgetcsv($hArchivo, 4096, ",", '"', ""))
         {
             if(is_array($tupla) && count($tupla)>=3)
             {
-                $data = array();
-
-                $namedb       = $tupla[$arrayColumnas[0]];
-                $last_namedb  = $tupla[$arrayColumnas[1]];
-                $telefonodb   = $tupla[$arrayColumnas[2]];
-                $cellphonedb  = isset($arrayColumnas[3])?$tupla[$arrayColumnas[3]]:"";
-                $homephonedb  = isset($arrayColumnas[4])?$tupla[$arrayColumnas[4]]:"";
-                $fax1db       = isset($arrayColumnas[5])?$tupla[$arrayColumnas[5]]:"";
-                $fax2db       = isset($arrayColumnas[6])?$tupla[$arrayColumnas[6]]:"";
-                $emaildb      = isset($arrayColumnas[7])?$tupla[$arrayColumnas[7]]:"";
-                $provincedb   = isset($arrayColumnas[8])?$tupla[$arrayColumnas[8]]:"";
-                $citydb       = isset($arrayColumnas[9])?$tupla[$arrayColumnas[9]]:"";
-                $addressdb    = isset($arrayColumnas[10])?$tupla[$arrayColumnas[10]]:"";
-                $companydb    = isset($arrayColumnas[11])?$tupla[$arrayColumnas[11]]:"";
-                $company_codb = isset($arrayColumnas[12])?$tupla[$arrayColumnas[12]]:"";
-                $contact_pdb  = isset($arrayColumnas[13])?$tupla[$arrayColumnas[13]]:"";
-                $notesdb      = isset($arrayColumnas[14])?$tupla[$arrayColumnas[14]]:"";
-                $statusdb     = isset($arrayColumnas[15])?$tupla[$arrayColumnas[15]]:"isPrivate";
+                $namedb       = $col($tupla, 0);
+                $last_namedb  = $col($tupla, 1);
+                $telefonodb   = $col($tupla, 2);
+                $cellphonedb  = $col($tupla, 3);
+                $homephonedb  = $col($tupla, 4);
+                $fax1db       = $col($tupla, 5);
+                $fax2db       = $col($tupla, 6);
+                $emaildb      = $col($tupla, 7);
+                $provincedb   = $col($tupla, 8);
+                $citydb       = $col($tupla, 9);
+                $addressdb    = $col($tupla, 10);
+                $companydb    = $col($tupla, 11);
+                $company_codb = $col($tupla, 12);
+                $contact_pdb  = $col($tupla, 13);
+                $notesdb      = $col($tupla, 14);
+                $statusdb     = $col($tupla, 15, "isPrivate");
                 $directory    = "external";
                 $iduserdb     = $id_user;
 
                 // non admin users can only upload private records
-                $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["issabel_user"]);
-                if(!$isAdminGroup) {
+                if(!$isAdminGroup || !in_array($statusdb, array('isPrivate', 'isPublic'))) {
                     $statusdb = "isPrivate";
                 }
 
@@ -194,13 +221,14 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2)
                 //Paso 1: verificar que no exista un usuario con los mismos datos
                 $result = $pAdressBook->existContact($namedb, $last_namedb, $telefonodb);
                 if(!$result)
-                    $Messages .= _tr("ERROR").":" . $pAdressBook->errMsg . "  <br />";
+                    $Messages .= _tr("ERROR").":" . htmlspecialchars($pAdressBook->errMsg, ENT_QUOTES, 'UTF-8') . "  <br />";
                 else if($result['total']>0)
-                    $Messages .= _tr("ERROR").": "._tr("Contact Data already exists").": {$data[0]} {$data[1]} [{$data[2]}]<br />";
+                    $Messages .= _tr("ERROR").": "._tr("Contact Data already exists").": ".
+                        htmlspecialchars("{$data[0]} {$data[1]} [{$data[2]}]", ENT_QUOTES, 'UTF-8')."<br />";
                 else{
                     //Paso 2: creando en la contact data
                     if(!$pAdressBook->addContactCsv($data))
-                        $Messages .= _tr("ERROR") . $pDB->errMsg . "<br />";
+                        $Messages .= _tr("ERROR") . htmlspecialchars($pDB->errMsg, ENT_QUOTES, 'UTF-8') . "<br />";
 
                     setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb));
                     $cont++;
@@ -210,6 +238,7 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2)
 
         $Messages .= _tr("Total contacts created").": $cont<br />";
         $smarty->assign("mb_message", $Messages);
+        fclose($hArchivo);
     }
 
     unlink($ruta_archivo);
@@ -222,8 +251,8 @@ function isValidCSV($sFilePath, &$arrayColumnas){
 
     //Paso 1: Obtener Cabeceras (Minimas las cabeceras: Display Name, User Extension, Secret)
     if ($hArchivo) {
-        $tupla = fgetcsv($hArchivo, 4096, ",");
-        if(count($tupla)>=3)
+        $tupla = fgetcsv($hArchivo, 4096, ",", '"', "");
+        if(is_array($tupla) && count($tupla)>=3)
         {
             for($i=0; $i<count($tupla); $i++)
             {
@@ -264,22 +293,22 @@ function isValidCSV($sFilePath, &$arrayColumnas){
             {
                 //Paso 2: Obtener Datos (Validacion que esten llenos los mismos de las cabeceras)
                 $count = 2;
-                while ($tupla = fgetcsv($hArchivo, 4096,","))
+                while ($tupla = fgetcsv($hArchivo, 4096, ",", '"', ""))
                 {
                     if(is_array($tupla) && count($tupla)>=3)
                     {
-                            $Name           = $tupla[$arrayColumnas[0]];
+                            $Name           = isset($tupla[$arrayColumnas[0]]) ? $tupla[$arrayColumnas[0]] : '';
                             if($Name == '')
                                 return _tr("Can't exist a Name empty. Line").": $count. - ". _tr("Please read the lines in the footer");
 
-                            $LastName       = $tupla[$arrayColumnas[1]];
+                            $LastName       = isset($tupla[$arrayColumnas[1]]) ? $tupla[$arrayColumnas[1]] : '';
                             if($LastName == '')
                                 return _tr("Can't exist a Last Name empty. Line").": $count. - ". _tr("Please read the lines in the footer");
 
-                            $PhoneNumber    = $tupla[$arrayColumnas[2]];
+                            $PhoneNumber    = isset($tupla[$arrayColumnas[2]]) ? $tupla[$arrayColumnas[2]] : '';
                             if($PhoneNumber == '')
                                 return _tr("Can't exist a Phone Number/Work's Phone Number empty. Line").": $count. - ". _tr("Please read the lines in the footer");
-                            if (!preg_match('/^[\*|#]*[[:digit:]]*$/', $PhoneNumber)) {
+                            if (!preg_match('/^[\*#]*[[:digit:]]*$/D', $PhoneNumber)) {
                             	return _tr("Invalid phone number/Work's phone number . Line").": $count. - ". _tr("Please read the lines in the footer");
                             }
                     }
@@ -288,7 +317,7 @@ function isValidCSV($sFilePath, &$arrayColumnas){
                 return true;
             }else return _tr("Verify the header") ." - ". _tr("At minimum there must be the columns").": \"Name\", \"Last Name\", \"Work's Phone Number\"";
         }else return _tr("Verify the header") ." - ". _tr("Incomplete Columns");
-    }else return _tr("The file is incorrect or empty") .": $sFilePath";
+    }else return _tr("The file is incorrect or empty");
 }
 
 function new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk)
@@ -331,7 +360,7 @@ function new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB
 
     $htmlForm = $oForm->fetchForm("$local_templates_dir/new_adress_book.tpl", _tr("Address Book"), $_POST);
 
-    $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".$htmlForm."</form>";
+    $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".agendaCsrfInput().$htmlForm."</form>";
 
     return $contenidoModulo;
 }
@@ -418,7 +447,7 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
     $oGrid  = new paloSantoGrid($smarty);
 
     $oGrid->addFilterControl(_tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ", $arrFilter, array("select_directory_type" => "internal"),true);
-    $oGrid->addFilterControl(_tr("Filter applied ").$field." = $namePattern", $arrFilter, array("field" => "name","pattern" => ""));
+    $oGrid->addFilterControl(_tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'), $arrFilter, array("field" => "name","pattern" => ""));
 
     $htmlFilter = $oFilterForm->fetchForm("$local_templates_dir/filter_adress_book.tpl", "", $arrFilter);
 
@@ -427,7 +456,7 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
     else
         $total = $padress_book->getDeviceFreePBX($dsnAsterisk, NULL,NULL,$field,$pattern,TRUE);
 
-    $total_datos = $total[0]["total"];
+    $total_datos = (is_array($total) && isset($total[0]["total"])) ? (int)$total[0]["total"] : 0;
     //Paginacion
     $limit  = 20;
     $total  = $total_datos;
@@ -448,57 +477,64 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
     else
         $arrResult = $padress_book->getDeviceFreePBX_Completed($dsnAsterisk, $limit,$offset,$field,$pattern);
 
-    $arrData = null; //echo print_r($arrResult,true);
+    $h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+    $arrData = null;
     if(is_array($arrResult) && $total>0){
         $arrMails = array();
         $typeContact = "";
         if($directory_type=='internal')
             $arrMails = $padress_book->getMailsFromVoicemail();
 
+        $lblPublic = $h(_tr('Public Contact'));
         foreach($arrResult as $key => $adress_book){
             $idt = ($directory_type=="external")?$adress_book['id']:$adress_book['id_on_address_book_db'];
-            $pic = isset($adress_book["picture"])?$adress_book["picture"]:0;
+            $pic = (isset($adress_book["picture"]) && is_string($adress_book["picture"])) ? $adress_book["picture"] : '';
+            $exten = pathinfo($pic, PATHINFO_EXTENSION);
+            $picture = "/var/www/address_book_images/".basename("{$idt}_Thumbnail.$exten");
 
-            $exten   = explode(".",$pic);
-            if(isset($exten[count($exten)-1]))
-                $exten   = $exten[count($exten)-1];
-            $picture = "/var/www/address_book_images/{$idt}_Thumbnail.$exten";
+            // HTML-escaped and URL-encoded values of this row
+            $id_html  = $h($adress_book['id']);
+            $id_url   = $h(rawurlencode((string)$adress_book['id']));
+            $type_url = $h(rawurlencode($directory_type));
+            $showLink = "?menu=$module_name&amp;action=show&amp;type=$type_url&amp;id=$id_url";
+            $imgSrc   = "index.php?menu=$module_name&amp;type=$type_url&amp;action=getImage&amp;idPhoto=$id_url&amp;thumbnail=yes&amp;rawmode=yes";
 
             if(file_exists($picture))
-                $arrTmp[1] = "<a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img alt='image' style='border-radius: 50%;' border='0' src='index.php?menu=$module_name&type=".$directory_type."&action=getImage&idPhoto=$adress_book[id]&thumbnail=yes&rawmode=yes'/></a>";
-            else{
-                $defaultPicture = "/index.php?menu=address_book&type=${directory_type}&action=getImage&idPhoto=${adress_book['id']}&thumbnail=yes&rawmode=yes";
-                $arrTmp[1] = "<a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img width='48' style='border-radius: 50%;' border='0' alt='image' src='$defaultPicture'/></a>";
-            }
+                $arrTmp[1] = "<a href='$showLink'><img alt='image' style='border-radius: 50%;' border='0' src='$imgSrc'/></a>";
+            else
+                $arrTmp[1] = "<a href='$showLink'><img width='48' style='border-radius: 50%;' border='0' alt='image' src='/$imgSrc'/></a>";
 
-            $arrTmp[0]  = ($directory_type=='external')?"<input type='checkbox' name='contact_{$adress_book['id']}'  />":'';
+            $arrTmp[0]  = ($directory_type=='external')?"<input type='checkbox' name='contact_$id_html'  />":'';
+            $iconPublic = "<div><div style='float: left;'><a href='$showLink'><img alt='public' style='padding: 5px;' title='$lblPublic' border='0' src='modules/$module_name/images/public.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>".$h(_tr('Public not editable'))."</span></div></div>";
             if($directory_type=='external'){
                 $email = $adress_book['email'];
                 if($adress_book['status']=='isPublic'){
                     if($id_user == $adress_book['iduser']){
-                        $typeContact = "<div><div style='float: left;'><a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img alt='public' style='padding: 5px;' title='"._tr('Public Contact')."' border='0' src='modules/$module_name/images/public_edit.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>"._tr('Public editable')."</span></div></div>";
-                        $arrTmp[0]  = "<input type='checkbox' name='contact_{$adress_book['id']}'  />";
+                        $typeContact = "<div><div style='float: left;'><a href='$showLink'><img alt='public' style='padding: 5px;' title='$lblPublic' border='0' src='modules/$module_name/images/public_edit.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>".$h(_tr('Public editable'))."</span></div></div>";
+                        $arrTmp[0]  = "<input type='checkbox' name='contact_$id_html'  />";
                     }else{
-                        $typeContact = "<div><div style='float: left;'><a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img alt='public' style='padding: 5px;' title='"._tr('Public Contact')."' border='0' src='modules/$module_name/images/public.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>"._tr('Public not editable')."</span></div></div>";
+                        $typeContact = $iconPublic;
                         $arrTmp[0]  = "";
                     }
                 }else
-                    $typeContact = "<div><div style='float: left;'><a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img alt='private' style='padding: 5px;' title='"._tr('Private Contact')."' border='0' src='modules/$module_name/images/contact.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>"._tr('Private')."</span></div></div>";
+                    $typeContact = "<div><div style='float: left;'><a href='$showLink'><img alt='private' style='padding: 5px;' title='".$h(_tr('Private Contact'))."' border='0' src='modules/$module_name/images/contact.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>".$h(_tr('Private'))."</span></div></div>";
             }else if(isset($arrMails[$adress_book['id']])){
                 $email = $arrMails[$adress_book['id']];
-                $typeContact = "<div><div style='float: left;'><a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img alt='public'  style='padding: 5px; 'title='"._tr('Public Contact')."' border='0' src='modules/$module_name/images/public.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>"._tr('Public not editable')."</span></div></div>";
+                $typeContact = $iconPublic;
             }else{
                 $email = '';
-                $typeContact = "<div><div style='float: left;'><a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'><img alt='public' style='padding: 5px;' title='"._tr('Public Contact')."' border='0' src='modules/$module_name/images/public.png' /></a></div><div style='padding: 16px 0px 0px 5px; text-align:center;'><span style='visibility: hidden;'>"._tr('Public not editable')."</span></div></div>";
+                $typeContact = $iconPublic;
             }
 
-
-            $arrTmp[2]  = ($directory_type=='external')?"<a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'>".htmlspecialchars($adress_book['last_name'], ENT_QUOTES, "UTF-8")." ".htmlspecialchars($adress_book['name'], ENT_QUOTES, "UTF-8")."</a>":"<a href='?menu=$module_name&action=show&type=".$directory_type."&id=".$adress_book['id']."'>".$adress_book['description']."</a>";
-            $arrTmp[3]  = ($directory_type=='external')?$adress_book['work_phone']:$adress_book['id'];
-            $arrTmp[4]  = $email;
-            $arrTmp[5]  = "<a href='#' onclick='callContact({$adress_book['id']},\"{$directory_type}\");'><img border=0 src='/modules/$module_name/images/call.png' /></a>";
-            //$arrTmp[6]  = "<a href='?menu=$module_name&action=transfer_call&id=".$adress_book['id']."&type=".$directory_type."'>"._tr("Transfer")."</a>";
-            $arrTmp[6]  = "<a href='#' onclick='transferCall({$adress_book['id']},\"{$directory_type}\");'>"._tr("Transfer")."</a>";
+            $displayName = ($directory_type=='external')
+                ? $adress_book['last_name']." ".$adress_book['name']
+                : $adress_book['description'];
+            $arrTmp[2]  = "<a href='$showLink'>".$h($displayName)."</a>";
+            $arrTmp[3]  = $h(($directory_type=='external')?$adress_book['work_phone']:$adress_book['id']);
+            $arrTmp[4]  = $h($email);
+            // id and type travel as data attributes, never inside inline JavaScript
+            $arrTmp[5]  = "<a href='#' class='agenda-call' data-id='$id_html' data-type='".$h($directory_type)."'><img border=0 src='/modules/$module_name/images/call.png' /></a>";
+            $arrTmp[6]  = "<a href='#' class='agenda-transfer' data-id='$id_html' data-type='".$h($directory_type)."'>".$h(_tr("Transfer"))."</a>";
             $arrTmp[7]  = $typeContact;
             $arrData[]  = $arrTmp;
         }
@@ -537,34 +573,24 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
                                         )
                     );
     $oGrid->addNew("new",_tr("New Contact"));
-    $oGrid->showFilter(trim($htmlFilter));
+    // The filter is rendered inside the grid form: the token goes with delete
+    $oGrid->showFilter(trim($htmlFilter).agendaCsrfInput());
     $contenidoModulo = $oGrid->fetchGrid($arrGrid, $arrData);
     return $contenidoModulo;
 }
 
-function delASTDBcidname($dsn_agi_manager,$data) {
-    $astman = new AGI_AsteriskManager();
-    if (!$astman->connect($dsn_agi_manager['host'], $dsn_agi_manager['user'] , $dsn_agi_manager['password'])) {
-         echo _tr("Error when connecting to Asterisk Manager");
-    } else{
-        $astman->database_del("cidname",$data['telefono']);
-        $astman->disconnect();
-    }
+/* Incoming-call name lookup (cidname/<number> in the asterisk database).
+ * $dsn_agi_manager is unused: AMI is reached through agendaAmiConnect(). */
+function delASTDBcidname($dsn_agi_manager, $data) {
+    if (!is_array($data) || !isset($data['telefono'])) return;
+    paloAdressBook::delCidName((string)$data['telefono']);
 }
 
-
-
-function setASTDBcidname($dsn_agi_manager,$data) {
-    $astman = new AGI_AsteriskManager();
-    if (!$astman->connect($dsn_agi_manager['host'], $dsn_agi_manager['user'] , $dsn_agi_manager['password'])) {
-         echo _tr("Error when connecting to Asterisk Manager");
-    } else{
-        $astman->database_del("cidname",$data['telefono']);
-        $astman->database_put("cidname",$data['telefono'],"\"".$data['name']." ".$data['last_name']."\"");
-        $astman->disconnect();
-    }
+function setASTDBcidname($dsn_agi_manager, $data) {
+    if (!is_array($data) || !isset($data['telefono'])) return;
+    paloAdressBook::setCidName((string)$data['telefono'],
+        (isset($data['name']) ? $data['name'] : '').' '.(isset($data['last_name']) ? $data['last_name'] : ''));
 }
-
 
 function createFieldForm($directory)
 {
@@ -746,11 +772,11 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
             $smarty->assign("Show", 1);
             $smarty->assign("ShowImg",1);
             $htmlForm = $oForm->fetchForm("$local_templates_dir/new_adress_book.tpl", _tr("Address Book"), $_POST);
-            $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".$htmlForm."</form>";
+            $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".agendaCsrfInput().$htmlForm."</form>";
             return $contenidoModulo;
         }
     }else{ //NO HAY ERRORES
-        $pictureUpload = $_FILES['picture']['name'];
+        $pictureUpload = isset($_FILES['picture']['name']) ? $_FILES['picture']['name'] : '';
         $file_upload = "";
         $ruta_destino = "/var/www/address_book_images";
         $idPost    = getParameter('id');
@@ -758,6 +784,18 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
 
         $data = array();
         $padress_book = new paloAdressBook($pDB);
+
+        // External contacts are changed only by their owner, internal ones
+        // (extensions) only by administrators
+        $allowed = ($directory == 'external' || ($directory == 'internal' && $isAdminGroup));
+        if ($allowed && ($update || $directory == 'internal'))
+            $allowed = (bool)$padress_book->isEditablePublicContact($idPost, $id_user, $directory, $isAdminGroup, $dsnAsterisk);
+        if (!$allowed) {
+            $smarty->assign("mb_title", _tr("Validation Error"));
+            $smarty->assign("mb_message", _tr("Not_allowed_contact"));
+            return report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
+        }
+
         $contactData = $padress_book->contactData($idPost, $id_user,$directory,$isAdminGroup,$dsnAsterisk);
         if($directory=="external")
            $idt = isset($contactData['id'])?$contactData['id']:null;
@@ -765,86 +803,40 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
            $idt = isset($contactData['id_on_address_book_db'])?$contactData['id_on_address_book_db']:null;
 
         $lastId = 0;
-        if($update)
-            $idImg = isset($idt)?$idt:date("Ymdhis");
-        else{
-            $idImg = date("Ymdhis");
-        }
+        if($update && isset($idt) && ctype_digit((string)$idt))
+            $idImg = (string)$idt;
+        else
+            $idImg = date("YmdHis");
         //valido el tipo de archivo
-        if(isset($pictureUpload) && $pictureUpload != ""){
-            // \w cualquier caracter, letra o guion bajo
-            // \s cualquier espacio en blanco
-            if (!preg_match("/^(\w|-|\.|\(|\)|\s)+\.(png|PNG|JPG|jpg|JPEG|jpeg)$/",$pictureUpload)) {
-                $smarty->assign("mb_title", _tr("Validation Error"));
-                $smarty->assign("mb_message", _tr("Invalid file extension.- It must be png or jpg or jpeg"));
+        if(isset($pictureUpload) && is_string($pictureUpload) && $pictureUpload != ""){
+            $errPicture = NULL;
+            $tmpPicture = isset($_FILES['picture']['tmp_name']) ? $_FILES['picture']['tmp_name'] : '';
+            // png or jpeg only, decided from the content; the stored name is generated
+            $sizeImgUp = is_uploaded_file($tmpPicture) ? getimagesize($tmpPicture) : FALSE;
+            $mapExt = array(IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg');
+            if (!preg_match('/\.(png|jpe?g)$/iD', $pictureUpload)) {
+                $errPicture = _tr("Invalid file extension.- It must be png or jpg or jpeg");
+            } elseif (!is_array($sizeImgUp) || !isset($mapExt[$sizeImgUp[2]])) {
+                $errPicture = _tr("Possible file upload attack. Filename");
+            } else {
+                $ext = $mapExt[$sizeImgUp[2]];
+                $renameFile = "$ruta_destino/$idImg.$ext";
+                $file_upload = "$idImg.$ext";
+                $thumbnail_path = "$ruta_destino/{$idImg}_Thumbnail.$ext";
+                if (!move_uploaded_file($tmpPicture, $renameFile)) {
+                    $errPicture = _tr("Error to Upload");
+                } elseif (!redimensionarImagen($renameFile, $thumbnail_path, 48, 48)
+                    || !redimensionarImagen($renameFile, $renameFile, 280, 200)) {
+                    $errPicture = _tr("Possible file upload attack. Filename");
+                }
+            }
+            if (!is_null($errPicture)) {
+                $smarty->assign("mb_title", _tr("ERROR"));
+                $smarty->assign("mb_message", $errPicture." : ".htmlspecialchars($pictureUpload, ENT_QUOTES, 'UTF-8'));
                 if($update)
                     return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk, TRUE);
                 else
                     return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
-            }else {
-                if(is_uploaded_file($_FILES['picture']['tmp_name'])) {
-                    $file_upload = basename($_FILES['picture']['tmp_name']); // verificando que solo tenga la ruta al archivo
-                    $file_name = basename("/tmp/".$_FILES['picture']['name']);
-                    $ruta_archivo = "/tmp/$file_upload";
-                    $arrIm = explode(".",$pictureUpload);
-                    $renameFile = "$ruta_destino/$idImg.".$arrIm[count($arrIm)-1];
-                    $file_upload = $idImg.".".$arrIm[count($arrIm)-1];
-                    $filesize = $_FILES['picture']['size'];
-                    $filetype = $_FILES['picture']['type'];
-
-                    $sizeImgUp=getimagesize($ruta_archivo);
-                    if(!$sizeImgUp){
-                         $smarty->assign("mb_title", _tr("ERROR"));
-                         $smarty->assign("mb_message", _tr("Possible file upload attack. Filename") ." : ". $pictureUpload);
-                        if($update)
-                            return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk,TRUE);
-                        else
-                            return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
-                    }
-                    //realizar acciones
-                    if(!rename($ruta_archivo, $renameFile)){
-                        $smarty->assign("mb_title", _tr("ERROR"));
-                        $smarty->assign("mb_message", _tr("Error to Upload") ." : ". $pictureUpload);
-                        if($update)
-                            return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk,TRUE);
-                        else
-                            return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
-                    }else{ //redimensiono la imagen
-                        $ancho_thumbnail = 48;
-                        $alto_thumbnail = 48;
-                        $thumbnail_path = $ruta_destino."/$idImg"."_Thumbnail.".$arrIm[count($arrIm)-1];
-                        if(is_file($renameFile)){
-                            if(!redimensionarImagen($renameFile,$thumbnail_path,$ancho_thumbnail,$alto_thumbnail)){
-                                $smarty->assign("mb_title", _tr("ERROR"));
-                                $smarty->assign("mb_message", _tr("Possible file upload attack. Filename") ." : ". $pictureUpload);
-                                if($update)
-                                    return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk,TRUE);
-                                else
-                                    return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
-                            }
-                        }
-
-                        $ancho = 280;
-                        $alto = 200;
-                        if(is_file($renameFile)){
-                            if(!redimensionarImagen($renameFile,$renameFile,$ancho,$alto)){
-                                $smarty->assign("mb_title", _tr("ERROR"));
-                                $smarty->assign("mb_message", _tr("Possible file upload attack. Filename") ." : ". $pictureUpload);
-                                if($update)
-                                    return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk,TRUE);
-                                else
-                                    return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
-                            }
-                        }
-                    }
-                }else {
-                    $smarty->assign("mb_title", _tr("ERROR"));
-                    $smarty->assign("mb_message", _tr("Possible file upload attack. Filename") ." : ". $pictureUpload);
-                    if($update)
-                        return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk,TRUE);
-                    else
-                        return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
-                }
             }
         }
 
@@ -857,7 +849,7 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
             $namedb       = isset($_POST['name'])?$_POST['name']:"";
             $last_namedb  = isset($_POST['last_name'])?$_POST['last_name']:"";
             $telefonodb   = isset($_POST['work_phone'])?$_POST['work_phone']:"";
-            $statusdb     = isset($_POST['address_book_status'])?$_POST['address_book_status']:"";
+            $statusdb     = (isset($_POST['address_book_status']) && $_POST['address_book_status'] == 'isPublic') ? 'isPublic' : 'isPrivate';
             $emaildb      = isset($_POST['email'])?htmlspecialchars($_POST['email']):"";
         }
         else if($directory=="internal"){
@@ -930,8 +922,8 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
         if(!$result)
             return($pDB->errMsg);
 
-        if($_POST['id'])
-            header("Location: ?menu=$module_name&action=show&type=$directory&id=".$_POST['id']);
+        if(!empty($_POST['id']))
+            header("Location: ?menu=$module_name&action=show&type=".rawurlencode($directory)."&id=".rawurlencode($_POST['id']));
         else
             header("Location: ?menu=$module_name");
     }
@@ -1077,9 +1069,51 @@ function view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
     $smarty->assign("ShowImg",1);
     $htmlForm = $oForm->fetchForm("$local_templates_dir/new_adress_book.tpl",  _tr("Address Book"), $arrData);
 
-    $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".$htmlForm."</form>";
+    $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".agendaCsrfInput().$htmlForm."</form>";
 
     return $contenidoModulo;
+}
+
+/*
+ * Number the user asked to call or transfer to: the work phone of an external
+ * contact the user may see, or an internal extension of the devices table.
+ * NULL (and $error set) when there is none or it is not a dialable number.
+ */
+function addressBookDestination($padress_book, $id_user, $typeContact, $idContact, $dsnAsterisk, &$error)
+{
+    $error = NULL;
+    $idContact = is_string($idContact) ? $idContact : '';
+    if ($typeContact == 'external') {
+        $contactData = ctype_digit($idContact)
+            ? $padress_book->contactData($idContact, $id_user, "external", false, null) : NULL;
+        $number = is_array($contactData) && isset($contactData['telefono']) ? (string)$contactData['telefono'] : '';
+    } else {
+        $number = $padress_book->existsDeviceFreePBX($dsnAsterisk, $idContact) ? $idContact : '';
+    }
+    if (!agendaValidDialString($number)) {
+        $error = _tr('Invalid phone number');
+        return NULL;
+    }
+    return $number;
+}
+
+/* Extension and device (dial, description) of the logged-in user, or NULL. */
+function addressBookUserDevice($padress_book, $pACL, $dsnAsterisk, &$error)
+{
+    $error = _tr("You don't have extension number associated with user");
+    $id_user = $pACL->getIdUser($_SESSION["issabel_user"]);
+    if ($id_user == FALSE) return NULL;
+    $user = $pACL->getUsers($id_user);
+    if (!is_array($user) || count($user) < 1 || !isset($user[0][3]) || $user[0][3] == '') return NULL;
+    $extension = (string)$user[0][3];
+    $device = $padress_book->Obtain_Protocol_from_Ext($dsnAsterisk, $extension);
+    if (!is_array($device) || !isset($device['dial'])) {
+        $error = $padress_book->errMsg;
+        return NULL;
+    }
+    $error = NULL;
+    return array('id_user' => $id_user, 'extension' => $extension,
+        'dial' => $device['dial'], 'description' => isset($device['description']) ? $device['description'] : '');
 }
 
 function call2phone($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk)
@@ -1087,59 +1121,14 @@ function call2phone($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $
     $jsonObject = new PaloSantoJSON();
     $padress_book = new paloAdressBook($pDB);
     $pACL         = new paloACL($pDB_2);
-    $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
-    $idContact=getParameter('idContact');
-    $typeContact=getParameter('typeContact');
 
-    if($id_user != FALSE)
-    {
-        $user = $pACL->getUsers($id_user);
-        if($user != FALSE)
-        {
-            $extension = $user[0][3];
-            if($extension != "")
-            {
-                if (isset($idContact)){
-		    $id=$idContact;
-		}
-		else{
-		    $id="";
- 		}
-
-                $phone2call = '';
-		if(isset($typeContact) && $typeContact=='external')
-                {
-                    $contactData = $padress_book->contactData($id, $id_user,"external",false,null);
-                    $phone2call = $contactData['telefono'];
-                }else
-                    $phone2call = $id;
-
-                $result = $padress_book->Obtain_Protocol_from_Ext($dsnAsterisk, $extension);
-                if($result != FALSE)
-                {
-                    $result = $padress_book->Call2Phone($dsn_agi_manager, $extension, $phone2call, $result['dial'], $result['description']);
-                    if(!$result)
-                    {
-                        $jsonObject->set_error(_tr("The call couldn't be realized"));
-                        return $jsonObject->createJSON();
-                    }
-                }
-                else {
-                     $jsonObject->set_error($padress_book->errMsg);
-                     return $jsonObject->createJSON();
-                }
-            }
-        }
-        else{
-            $jsonObject->set_error($padress_book->errMsg);
-            return $jsonObject->createJSON();
-        }
-    }
-    else{
-        $jsonObject->set_error($padress_book->errMsg);
-        return $jsonObject->createJSON();
-    }
-
+    $me = addressBookUserDevice($padress_book, $pACL, $dsnAsterisk, $error);
+    if (!is_null($me))
+        $phone2call = addressBookDestination($padress_book, $me['id_user'], getParameter('typeContact'),
+            getParameter('idContact'), $dsnAsterisk, $error);
+    if (is_null($error) && !$padress_book->Call2Phone($me['extension'], $phone2call, $me['dial'], $me['description']))
+        $error = _tr("The call couldn't be realized");
+    if (!is_null($error)) $jsonObject->set_error($error);
     return $jsonObject->createJSON();
 }
 
@@ -1149,59 +1138,14 @@ function transferCALL($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2,
     $jsonObject = new PaloSantoJSON();
     $padress_book = new paloAdressBook($pDB);
     $pACL         = new paloACL($pDB_2);
-    $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
-    $idContact=getParameter('idContact');
-    $typeContact=getParameter('typeContact');
 
-    if($id_user != FALSE)
-    {
-        $user = $pACL->getUsers($id_user);
-        if($user != FALSE)
-        {
-            $extension = $user[0][3];
-            if($extension != "")
-            {
-                if (isset($idContact)){
-                    $id=$idContact;
-                }
-                else{
-                    $id="";
-                }
-
-                $phone2tranfer = '';
-                if(isset($typeContact) && $typeContact=='external')
-                {
-                    $contactData   = $padress_book->contactData($id, $id_user,"external",false,null);
-                    $phone2tranfer = $contactData['telefono'];
-                }else
-                    $phone2tranfer = $id;
-
-                $result = $padress_book->Obtain_Protocol_from_Ext($dsnAsterisk, $extension);
-                if($result != FALSE)
-                {
-                    $result = $padress_book->TranferCall($dsn_agi_manager, $extension, $phone2tranfer, $result['dial'], $result['description']);
-                    if(!$result)
-                    {
-                        $jsonObject->set_error(_tr("The transfer couldn't be realized, maybe you don't have any conversation now."));
-                        return $jsonObject->createJSON();
-                    }
-                }
-                else {
-                    $jsonObject->set_error($padress_book->errMsg);
-                    return $jsonObject->createJSON();
-                }
-            }
-        }
-        else{
-            $jsonObject->set_error($padress_book->errMsg);
-            return $jsonObject->createJSON();
-        }
-    }
-    else{
-        $jsonObject->set_error($padress_book->errMsg);
-        return $jsonObject->createJSON();
-    }
-
+    $me = addressBookUserDevice($padress_book, $pACL, $dsnAsterisk, $error);
+    if (!is_null($me))
+        $phone2tranfer = addressBookDestination($padress_book, $me['id_user'], getParameter('typeContact'),
+            getParameter('idContact'), $dsnAsterisk, $error);
+    if (is_null($error) && !$padress_book->TransferCall($me['extension'], $phone2tranfer, $me['dial']))
+        $error = _tr("The transfer couldn't be realized, maybe you don't have any conversation now.");
+    if (!is_null($error)) $jsonObject->set_error($error);
     return $jsonObject->createJSON();
 }
 /*
@@ -1242,57 +1186,48 @@ function getAction()
         return "report";
 }
 
-function addressBookMicrosip($pDB, $dsnAsterisk) {
+/*
+ * MicroSIP directory (JSON): the user's own and the public external contacts,
+ * plus the PBX extensions. Other users' private contacts are never listed.
+ */
+function addressBookMicrosip($pDB, $dsnAsterisk, $id_user)
+{
+    $return_json = array('refresh' => 0, 'items' => array());
+    $item = function ($number, $name, $firstname, $lastname, $phone, $mobile, $email) {
+        return array("number" => (string)$number, "name" => (string)$name, "firstname" => (string)$firstname,
+            "lastname" => (string)$lastname, "phone" => (string)$phone, "mobile" => (string)$mobile,
+            "email" => (string)$email, "address" => "", "city" => "", "state" => "", "zip" => "",
+            "comment" => "", "presence" => 0, "starred" => 0, "info" => "");
+    };
 
-	$return_json=array();
-	$return_json['refresh']=0;
-	$return_json['items']=array();
+    $query = "SELECT ifnull(name,'') AS firstname, ifnull(last_name,'') AS lastname, ".
+        "ifnull(telefono,'') AS number, ifnull(home_phone,'') AS phone, ifnull(cell_phone,'') AS mobile, ".
+        "ifnull(email,'') AS email FROM contact ".
+        "WHERE directory = 'external' AND (iduser = ? OR status = 'isPublic') ORDER BY last_name, name";
+    $result = ($id_user == FALSE) ? array() : $pDB->fetchTable($query, true, array($id_user));
+    if (is_array($result)) foreach ($result as $ct) {
+        $return_json['items'][] = $item($ct['number'], trim($ct['firstname'].' '.$ct['lastname']),
+            $ct['firstname'], $ct['lastname'], $ct['phone'], $ct['mobile'], $ct['email']);
+    }
 
-	$query = "SELECT name || ' ' || last_name AS name, ifnull(name,'') as firstname, ifnull(last_name,'') as lastanme , ifnull(telefono,'') AS number, ifnull(home_phone,'') AS phone, ifnull(cell_phone,'') as mobile, ifnull(email,'') FROM contact";
-	$result = $pDB->fetchTable($query, true, array());
-	foreach($result as $idx=>$ct) {
-		$lastname = ($ct['lastname'])?$ct['lastname']:'';
-		$firstname = ($ct['firstname'])?$ct['firstname']:'';
-		$name = ($ct['name'])?$ct['name']:'';
-		$number = ($ct['number'])?$ct['number']:'';
-		$phone = ($ct['phone'])?$ct['phone']:'';
-		$mobile = ($ct['mobile'])?$ct['mobile']:'';
-		$email = ($ct['email'])?$ct['email']:'';
+    $pDB2 = is_object($dsnAsterisk) ? $dsnAsterisk : new paloDB($dsnAsterisk);
+    if (!$pDB2->connStatus) {
+        $result = $pDB2->fetchTable("SELECT name, extension FROM users ORDER BY extension", true, array());
+        if (is_array($result)) foreach ($result as $ct) {
+            $return_json['items'][] = $item($ct['extension'], $ct['name'], $ct['name'], '', '', '', '');
+        }
+    }
 
-		$item = array( "number"=> $number, "name"=> $name, "firstname"=> $firstname, "lastname"=> $lastname, "phone"=> $phone, "mobile"=> $mobile, "email"=> $email, "address"=> "", "city"=> "", "state"=> "", "zip"=> "", "comment"=> "", "presence"=> 0, "starred"=> 0, "info"=> "" );
-		$return_json['items'][]=$item;
-	}
-
-	$pDB2 = new paloDB($dsnAsterisk);
-	if($pDB2->connStatus) return false;
-
-	$query = "SELECT name as fullname, name as firstanme, name as lastname, '' as phone, extension, extension as number, '' as mobile, '' as email FROM users";
-	$result = $pDB2->fetchTable($query,true,array()); 
-	foreach($result as $idx=>$ct) {
-		$lastname = ($ct['lastname'])?$ct['lastname']:'';
-		$firstname = ($ct['firstname'])?$ct['firstname']:'';
-		$name = ($ct['name'])?$ct['name']:'';
-		$number = ($ct['number'])?$ct['number']:'';
-		$phone = ($ct['phone'])?$ct['phone']:'';
-		$mobile = ($ct['mobile'])?$ct['mobile']:'';
-		$email = ($ct['email'])?$ct['email']:'';
-
-		$item = array( "number"=> $number, "name"=> $name, "firstname"=> $firstname, "lastname"=> $lastname, "phone"=> $phone, "mobile"=> $mobile, "email"=> $email, "address"=> "", "city"=> "", "state"=> "", "zip"=> "", "comment"=> "", "presence"=> 0, "starred"=> 0, "info"=> "" );
-		$return_json['items'][]=$item;
-	}
-
-	header("Content-type: application/json; charset=utf-8");
-	echo json_encode($return_json);
-
+    return json_encode($return_json);
 }
 
 function download_address_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk)
 {
     header("Cache-Control: private");
     header("Pragma: cache");
-    header('Content-Type: text/csv; charset=iso-8859-1; header=present');
+    header('Content-Type: text/csv; charset=utf-8; header=present');
     header("Content-disposition: attachment; filename=address_book.csv");
-    echo backup_contacts($pDB, $pDB_2);
+    return backup_contacts($pDB, $pDB_2);
 }
 
 function getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk)
@@ -1308,116 +1243,92 @@ function getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB
     $imgDefault = $_SERVER['DOCUMENT_ROOT']."/modules/$module_name/images/Icon-user.png";
     $padress_book = new paloAdressBook($pDB);
     $contactData = $padress_book->contactData($contact_id, $id_user,$directory,true,$dsnAsterisk);
-    if(is_null($contactData)) {
-	    $contactData['email']='';
-	    $contactData['id']=0;
-	    $contactData['id_on_address_book_db']=0;
-    }
-    $idt = ($directory=="external")?$contactData['id']:$contactData['id_on_address_book_db'];
+    if (!is_array($contactData)) $contactData = array();
+    $idt = ($directory=="external")
+        ? (isset($contactData['id']) ? $contactData['id'] : 0)
+        : (isset($contactData['id_on_address_book_db']) ? $contactData['id_on_address_book_db'] : 0);
 
-    $pic = isset($contactData['picture'])?$contactData['picture']:0;
-    $arrIm = explode(".",$pic);
-    $typeImage = $arrIm[count($arrIm)-1];
-    if($thumbnail=="yes")
-        $image = $ruta_destino."/".$idt."_Thumbnail.$typeImage";
-    else
-        $image = $ruta_destino."/".$pic;
-    // Creamos la imagen a partir de un fichero existente
+    // Stored pictures are always named <id>.<ext> by this module
+    $pic = (isset($contactData['picture']) && is_string($contactData['picture'])) ? basename($contactData['picture']) : '';
+    $typeImage = strtolower(pathinfo($pic, PATHINFO_EXTENSION));
+    $image = ($thumbnail=="yes")
+        ? $ruta_destino."/".basename($idt."_Thumbnail.$typeImage")
+        : $ruta_destino."/".$pic;
 
     header("Cache-Control: max-age=1800");
     header("Vary: Accept-Encoding");
 
-    if(is_file($image)){
-        if(strtolower($typeImage) == "png"){
+    if($pic != '' && is_file($image)){
+        if($typeImage == "png"){
             header("Content-type: image/png");
             $im = imagecreatefromPng($image);
-            ImagePng($im); // Mostramos la imagen
-            ImageDestroy($im); // Liberamos la memoria que ocupaba la imagen
+            ImagePng($im);
         }else{
             header("Content-type: image/jpeg");
             $im = imagecreatefromJpeg($image);
-            ImageJpeg($im); // Mostramos la imagen
-            ImageDestroy($im); // Liberamos la memoria que ocupaba la imagen
+            ImageJpeg($im);
         }
-    }else{
-
-        if($contactData['email']<>'') {
-            $gravatar_url = "https://www.gravatar.com/avatar/" . md5( strtolower( trim( $contactData['email'] ) ) ) . "?d=404&s=200";
-            $image = curl_get_file($gravatar_url);
-            if($image=='') {
-                header("Content-type: image/png");
-                header("Cache-Control: max-age=1800");
-                header("Vary: Accept-Encoding");
-                $imageDef = file_get_contents($imgDefault);
-                echo $imageDef;
-            } else {
-                header("Content-type: image/png");
-                header("Cache-Control: max-age=1800");
-                header("Vary: Accept-Encoding");
-                echo $image;
-            }
-        } else {
-            header("Content-type: image/png");
-            header("Cache-Control: max-age=1800");
-            header("Vary: Accept-Encoding");
-            $imageDef = file_get_contents($imgDefault);
-            echo $imageDef;
-        }
+        return;
     }
-    return;
+
+    /* Gravatar is opt-in ($arrConfModule['gravatar'] in configs/default.conf.php):
+     * it sends a hash of the contact email to an external service and would
+     * stall the page on a PBX without Internet access. */
+    $image = '';
+    if (!empty($arrConf['gravatar']) && isset($contactData['email']) && is_string($contactData['email'])
+        && trim($contactData['email']) != '') {
+        $image = curl_get_file("https://www.gravatar.com/avatar/".
+            md5(strtolower(trim($contactData['email'])))."?d=404&s=200");
+    }
+    header("Content-type: image/png");
+    echo ($image == '') ? file_get_contents($imgDefault) : $image;
 }
 
+/* Body of $url, or '' on error, HTTP 404 or after 3 seconds. */
 function curl_get_file($url) {
+    if (!function_exists('curl_init')) return '';
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    $file='';
-    if( ($file = curl_exec($ch) ) === false) {
-        return '';
-    } else {
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        if($httpCode == 404) {
-            return '';
-        } else {
-            return $file;
-        }
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 3);
+    curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+    $file = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    return ($file === false || $httpCode != 200) ? '' : $file;
+}
+
+/* Header row of the address book CSV export (also the import format). */
+function addressBookCsvHeader()
+{
+    return array("Name", "Last Name", "Work's Phone Number", "Cell Phone Number (SMS)", "Home Phone Number",
+        "FAX Number 1", "FAX Number 2", "Email", "Province", "City", "Address", "Company",
+        "Contact person in your Company", "Contact person's current position", "Notes", "Status");
+}
+
+/* CSV export of $contacts (rows of the contact table). */
+function addressBookCsv(array $contacts)
+{
+    $csv = agendaCsvLine(addressBookCsvHeader());
+    $cols = array('name', 'last_name', 'telefono', 'cell_phone', 'home_phone', 'fax1', 'fax2', 'email',
+        'province', 'city', 'address', 'company', 'company_contact', 'contact_rol', 'notes', 'status');
+    foreach ($contacts as $contact) {
+        $row = array();
+        foreach ($cols as $c) $row[] = isset($contact[$c]) ? $contact[$c] : '';
+        $csv .= agendaCsvLine($row);
     }
+    return $csv;
 }
 
 function backup_contacts($pDB, $pDB_2)
 {
-    $Messages = "";
-    $csv = "";
     $pAdressBook = new paloAdressBook($pDB);
-    $fields = "name, last_name, telefono, cell_phone, home_phone, fax1, fax2, email, province, city, address, company, company_contact, contact_rol, notes, status";
     $pACL         = new paloACL($pDB_2);
     $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
-    $arrResult = $pAdressBook->getAddressBookByCsv(null, null, $fields, null, null, $id_user);
+    $arrResult = $pAdressBook->getAddressBookByCsv(null, null, null, null, false, $id_user);
 
-    if(!$arrResult)
-    {
-        $Messages .= _tr("There aren't contacts").". ".$pAdressBook->errMsg;
-        echo $Messages;
-    }else{
-        //cabecera
-        $csv .= "\"Name\",\"Last Name\",\"Work's Phone Number\",\"Cell Phone Number (SMS)\",\"Home Phone Number\",";
-        $csv .= "\"FAX Number 1\",\"FAX Number 2\",\"Email\",\"Province\",\"City\",\"Address\",\"Company\",";
-        $csv .= "\"Contact person in your Company\",\"Contact person's current position\",\"Notes\",\"Status\"\n";
-        foreach($arrResult as $key => $contact)
-        {
-            $csv .= "\"{$contact['name']}\",\"{$contact['last_name']}\",".
-                    "\"{$contact['telefono']}\",\"{$contact['cell_phone']}\",".
-                    "\"{$contact['home_phone']}\",\"{$contact['fax1']}\",".
-                    "\"{$contact['fax2']}\",\"{$contact['email']}\",".
-                    "\"{$contact['province']}\",\"{$contact['city']}\",".
-                    "\"{$contact['address']}\",\"{$contact['company']}\",".
-                    "\"{$contact['company_contact']}\",\"{$contact['contact_rol']}\",".
-                    "\"{$contact['notes']}\",".
-                    "\"{$contact['status']}\"".
-                    "\n";
-        }
-    }
-    return $csv;
+    if(!is_array($arrResult) || count($arrResult) == 0)
+        return _tr("There aren't contacts").". ".$pAdressBook->errMsg;
+    return addressBookCsv($arrResult);
 }
 
 function redimensionarImagen($ruta1,$ruta2,$ancho,$alto)

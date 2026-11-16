@@ -29,10 +29,6 @@ require_once("$root/modules/address_book/configs/default.conf.php");
 require_once("$root/libs/paloSantoACL.class.php");
 require_once("$root/libs/paloSantoDB.class.php");
 
-if (file_exists("/var/lib/asterisk/agi-bin/phpagi-asmanager.php")) {
-    require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
-}
-
 $arrConf = array_merge($arrConf,$arrConfModule);
 
 class core_AddressBook
@@ -76,7 +72,7 @@ class core_AddressBook
      * Constructor
      *
      */
-    public function core_AddressBook()
+    public function __construct()
     {
         $this->_id_user = NULL;
         $this->_pACL = NULL;
@@ -416,7 +412,7 @@ class core_AddressBook
         if (is_null($id_user)) return false;
         
         // Validar que el teléfono está presente y es numérico
-        if (!isset($phone) || !preg_match('/^\d+$/', $phone)) {
+        if (!isset($phone) || !preg_match('/^\d+$/D', $phone)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid phone, must be numeric string';
@@ -424,7 +420,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($cell_phone) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $cell_phone)) {
+	if (isset($cell_phone) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $cell_phone)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid cell phone, it must be a numeric string and can only contain at the beginning * or #';
@@ -432,7 +428,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($home_phone) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $home_phone)) {
+	if (isset($home_phone) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $home_phone)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid home phone, it must be a numeric string and can only contain at the beginning * or #';
@@ -440,7 +436,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($fax1) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $fax1)) {
+	if (isset($fax1) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $fax1)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid fax1, it must be a numeric string and can only contain at the beginning * or #';
@@ -448,7 +444,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($fax2) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $fax2)) {
+	if (isset($fax2) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $fax2)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid fax2, it must be a numeric string and can only contain at the beginning * or #';
@@ -465,10 +461,11 @@ class core_AddressBook
 
 	if(isset($picture) && $picture!=""){
 		$picture = base64_decode($picture);
-                $tmpname = "/tmp/image".time();
+                $tmpname = tempnam(sys_get_temp_dir(), 'agenda_img');
 		file_put_contents($tmpname,$picture); //localización temporal de la imagen
 		$size = getimagesize($tmpname);
-		if(!is_array($size)){
+		if(!is_array($size) || !in_array($size[2], array(IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG))){
+		        unlink($tmpname);
 			$this->errMsg["fc"] = 'PARAMERROR';
             		$this->errMsg["fm"] = 'Invalid format';
             		$this->errMsg["fd"] = 'Invalid picture, the format of the image is incorrect';
@@ -560,7 +557,9 @@ class core_AddressBook
         }
         
 	$contactData = $addressBook->contactData($id,$id_user,$addressBookType, $isAdminGroup, $this->_astDSN);
-	if(!is_array($contactData) || count($contactData) == 0){
+	// Only the owner may change an external contact (public ones included)
+	if(!is_array($contactData) || count($contactData) == 0
+	    || !$addressBook->isEditablePublicContact($id, $id_user, $addressBookType, $isAdminGroup, $this->_astDSN)){
 	    $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid id contact';
             $this->errMsg["fd"] = 'Contact do not exist';
@@ -569,7 +568,7 @@ class core_AddressBook
 	}
 
 	// Validar que el teléfono está presente y es numérico
-        if (!isset($phone) || !preg_match('/^\d+$/', $phone)) {
+        if (!isset($phone) || !preg_match('/^\d+$/D', $phone)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid phone, must be numeric string';
@@ -577,7 +576,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($cell_phone) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $cell_phone)) {
+	if (isset($cell_phone) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $cell_phone)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid cell phone, it must be a numeric string and can only contain at the beginning * or #';
@@ -585,7 +584,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($home_phone) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $home_phone)) {
+	if (isset($home_phone) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $home_phone)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid home phone, it must be a numeric string and can only contain at the beginning * or #';
@@ -593,7 +592,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($fax1) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $fax1)) {
+	if (isset($fax1) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $fax1)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid fax1, it must be a numeric string and can only contain at the beginning * or #';
@@ -601,7 +600,7 @@ class core_AddressBook
             return false;
         }
 
-	if (isset($fax2) && !preg_match('/^[\*|#]*[[:digit:]]*$/', $fax2)) {
+	if (isset($fax2) && !preg_match('/^[\*#]*[[:digit:]]*$/D', $fax2)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid fax2, it must be a numeric string and can only contain at the beginning * or #';
@@ -611,10 +610,11 @@ class core_AddressBook
         
         if(isset($picture) && $picture!=""){
 		$picture = base64_decode($picture);
-                $tmpname = "/tmp/image".time();
+                $tmpname = tempnam(sys_get_temp_dir(), 'agenda_img');
 		file_put_contents($tmpname,$picture); //localización temporal de la imagen
 		$size = getimagesize($tmpname);
-		if(!is_array($size)){
+		if(!is_array($size) || !in_array($size[2], array(IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG))){
+		        unlink($tmpname);
 			$this->errMsg["fc"] = 'PARAMERROR';
             		$this->errMsg["fm"] = 'Invalid format';
             		$this->errMsg["fd"] = 'Invalid picture, the format of the image is incorrect';
@@ -709,7 +709,7 @@ class core_AddressBook
         if (is_null($id_user)) return false;
 
         // Validar que el ID está presente y es numérico
-        if (!isset($id) || !preg_match('/^\d+$/', $id)) {
+        if (!isset($id) || !preg_match('/^\d+$/D', $id)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid ID, must be positive integer';
@@ -727,7 +727,7 @@ class core_AddressBook
             return false;
         }
 
-        if (count($tupla) <= 0 || $tupla['iduser'] != $id_user) {
+        if (count($tupla) <= 0 || !isset($tupla['iduser']) || $tupla['iduser'] != $id_user) {
             $this->errMsg["fc"] = 'ADDRESSBOOK';
             $this->errMsg["fm"] = 'Contact lookup failed';
             $this->errMsg["fd"] = 'No contact was found for user '.$_SERVER['PHP_AUTH_USER'];
@@ -737,8 +737,9 @@ class core_AddressBook
 
         // Borrar el contacto indicado
         $result = $addressBook->deleteContact($id, $id_user);
-        if($tupla['picture']!="" && isset($tupla['picture'])){
-            if('/var/www/address_book_images/'.$tupla['picture'])
+        if(isset($tupla['picture']) && is_string($tupla['picture']) && $tupla['picture']!=""){
+            $tupla['picture'] = basename($tupla['picture']);
+            if(is_file('/var/www/address_book_images/'.$tupla['picture']))
                 unlink('/var/www/address_book_images/'.$tupla['picture']);
 
             $arrIm = explode(".",$tupla['picture']);
@@ -763,7 +764,7 @@ class core_AddressBook
         if (is_null($id_user)) return false;
 
         // Validar que el ID estÃ¡ presente y es numÃ©rico
-        if (!isset($id) || !preg_match('/^\d+$/', $id)) {
+        if (!isset($id) || !preg_match('/^\d+$/D', $id)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid ID, must be positive integer';
@@ -782,9 +783,11 @@ class core_AddressBook
         }
 
         $ruta_destino = "/var/www/address_book_images";
-        $arrIm = explode(".",$tupla['picture']);
-        $typeImage = $arrIm[count($arrIm)-1];
-        $idt = ($directory=="external")?$tupla['id']:$tupla['id_on_address_book_db'];
+        $tupla['picture'] = (isset($tupla['picture']) && is_string($tupla['picture'])) ? basename($tupla['picture']) : '';
+        $typeImage = pathinfo($tupla['picture'], PATHINFO_EXTENSION);
+        $idt = ($directory=="external")
+            ? (isset($tupla['id']) ? $tupla['id'] : 0)
+            : (isset($tupla['id_on_address_book_db']) ? $tupla['id_on_address_book_db'] : 0);
         if($thumbnail=="yes"){
             $imgDefault = $_SERVER['DOCUMENT_ROOT']."/modules/address_book/images/Icon-user_Thumbnail.png";
             $image = $ruta_destino."/".$idt."_Thumbnail.$typeImage";
@@ -793,7 +796,7 @@ class core_AddressBook
             $imgDefault = $_SERVER['DOCUMENT_ROOT']."/modules/address_book/images/Icon-user.png";
             $image = $ruta_destino."/".$tupla['picture'];
         }
-        if(is_file($image)){
+        if($tupla['picture'] != '' && is_file($image)){
 
 	    if(strtolower($typeImage) == "png"){
                 Header("Content-type: image/png");

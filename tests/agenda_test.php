@@ -1,0 +1,671 @@
+<?php
+/*
+ * Regression test for the agenda port (address_book + calendar) to PHP 8.5,
+ * Asterisk 24 and EL10.
+ *
+ * Covered:
+ *  - AMI: click-to-call Originate and transfer Redirect shapes (bridged peer
+ *    found with CoreShowChannels), hostile Exten/Channel/CallerID refused,
+ *    cidname DBPut without line breaks, connection through 127.0.0.1/admin.
+ *  - CSRF: session token checks for the address book actions, the TTS test
+ *    call (POST only) and the session-authenticated REST requests.
+ *  - Reminder destination policy: only extensions of the devices table, for
+ *    new reminders, stored ones and the TTS test call.
+ *  - Call files: written next to the spool, mtime kept, renamed into
+ *    outgoing, no quotes or line breaks from the TTS text.
+ *  - Mailer: header injection refused, MIME attachment, sendmail argv.
+ *  - CSV export quoting and formula guard; MicroSIP directory scope;
+ *    voicemail.conf parsing bounds; iCal SUMMARY escaping.
+ *  - PHP 8: core_* and SOAP_* classes load and their constructors run.
+ *
+ * AGI_AsteriskManager and paloDB are replaced by fakes, index.php functions
+ * are extracted with token_get_all(), and the framework libraries come from
+ * the framework checkout next to this repository: no Issabel, Asterisk or
+ * database installation is needed.
+ *
+ * Usage: php tests/agenda_test.php
+ *        AGENDA_REPO=<other checkout> php tests/agenda_test.php   (test another tree)
+ *        AGENDA_FRAMEWORK=<framework html dir> php tests/agenda_test.php
+ * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ * Scratch files live in a fresh directory under the system temp dir and are
+ * removed at exit.
+ */
+
+error_reporting(E_ALL);
+$php_messages = array();
+set_error_handler(function ($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) return true;
+    $GLOBALS['php_messages'][] = "$errstr at ".basename($errfile).":$errline";
+    return true;
+});
+
+$repo = getenv('AGENDA_REPO') ? rtrim(getenv('AGENDA_REPO'), '/') : dirname(__DIR__);
+$framework = getenv('AGENDA_FRAMEWORK')
+    ? rtrim(getenv('AGENDA_FRAMEWORK'), '/')
+    : dirname(dirname(__DIR__)).'/framework/framework/html';
+$modules = "$repo/modules";
+
+$failures = 0;
+function check($name, $ok, $detail = '')
+{
+    global $failures;
+    echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+    if (!$ok) $failures++;
+}
+
+/* Run one group of checks; an uncaught error fails the group, not the run. */
+function section($name, callable $fn)
+{
+    $GLOBALS['php_messages'] = array();
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        check("$name: checks ran without errors", FALSE,
+            get_class($e).': '.$e->getMessage().' at '.basename($e->getFile()).':'.$e->getLine());
+    }
+    check("$name: no PHP warnings, notices or deprecations", count($GLOBALS['php_messages']) == 0,
+        implode("\n  ", $GLOBALS['php_messages']));
+}
+
+/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+function extract_function($file, $name)
+{
+    if (!is_file($file)) return NULL;
+    $tokens = token_get_all(file_get_contents($file));
+    $n = count($tokens);
+    for ($i = 0; $i < $n; $i++) {
+        if (!is_array($tokens[$i]) || $tokens[$i][0] != T_FUNCTION) continue;
+        $j = $i + 1;
+        while ($j < $n && is_array($tokens[$j]) && $tokens[$j][0] == T_WHITESPACE) $j++;
+        if (!is_array($tokens[$j]) || $tokens[$j][0] != T_STRING || $tokens[$j][1] !== $name) continue;
+        $src = ''; $depth = 0; $opened = FALSE;
+        for ($k = $i; $k < $n; $k++) {
+            $t = $tokens[$k];
+            $src .= is_array($t) ? $t[1] : $t;
+            if ($t === '{' || (is_array($t) && in_array($t[0], array(T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)))) {
+                $depth++; $opened = TRUE;
+            } elseif ($t === '}') {
+                $depth--;
+                if ($opened && $depth == 0) return $src;
+            }
+        }
+    }
+    return NULL;
+}
+
+/* Define the named functions of $file in this process; FALSE when one is missing. */
+function load_functions($file, array $names)
+{
+    $ok = TRUE;
+    foreach ($names as $name) {
+        if (function_exists($name)) continue;
+        $src = extract_function($file, $name);
+        if (is_null($src)) {
+            check(basename(dirname($file))."/".basename($file)." defines $name()", FALSE);
+            $ok = FALSE;
+            continue;
+        }
+        eval($src);
+    }
+    return $ok;
+}
+
+/* Require $file when it exists; a failed check otherwise. */
+function require_if($file)
+{
+    if (!is_file($file)) {
+        check("file exists: ".basename($file), FALSE);
+        return FALSE;
+    }
+    require_once $file;
+    return TRUE;
+}
+
+/* ----------------------------------------------------------------- fakes */
+
+$ami_connect_ok = TRUE;
+$ami_log = array();       // connect lines
+$ami_actions = array();   // array(action, parameters) of every request sent
+$ami_channels = array();  // CoreShowChannel events to report
+$ami_events = array();    // queued events for wait_response()
+$ami_db = array();        // astdb 'FAMILY/key' => value
+
+// Stands in for issabelPBX's /var/lib/asterisk/agi-bin/phpagi-asmanager.php
+class AGI_AsteriskManager
+{
+    public $socket = NULL;
+
+    function connect($server = NULL, $username = NULL, $secret = NULL, $events = 'on')
+    {
+        $GLOBALS['ami_log'][] = "connect $server $username events=$events";
+        return $GLOBALS['ami_connect_ok'];
+    }
+
+    function disconnect() {}
+
+    function send_request($action, $parameters = array(), $retry = TRUE)
+    {
+        $GLOBALS['ami_actions'][] = array($action, $parameters);
+        if (strcasecmp($action, 'CoreShowChannels') == 0) {
+            $id = isset($parameters['ActionID']) ? $parameters['ActionID'] : '';
+            // an unrelated event first, then the list
+            $GLOBALS['ami_events'] = array(array('Event' => 'Newchannel', 'Channel' => 'PJSIP/9-1'));
+            foreach ($GLOBALS['ami_channels'] as $c)
+                $GLOBALS['ami_events'][] = array('Event' => 'CoreShowChannel', 'ActionID' => $id) + $c;
+            $GLOBALS['ami_events'][] = array('Event' => 'CoreShowChannelsComplete', 'ActionID' => $id);
+            return array('Response' => 'Success', 'EventList' => 'start');
+        }
+        return array('Response' => 'Success');
+    }
+
+    function wait_response($allow_timeout = FALSE, $return_on_event = FALSE)
+    {
+        $ev = array_shift($GLOBALS['ami_events']);
+        return is_null($ev) ? array() : $ev;
+    }
+
+    function database_get($family, $key)
+    {
+        return isset($GLOBALS['ami_db']["$family/$key"]) ? $GLOBALS['ami_db']["$family/$key"] : FALSE;
+    }
+}
+
+function ami_reset(array $channels = array(), array $db = array())
+{
+    $GLOBALS['ami_connect_ok'] = TRUE;
+    $GLOBALS['ami_log'] = array();
+    $GLOBALS['ami_actions'] = array();
+    $GLOBALS['ami_channels'] = $channels;
+    $GLOBALS['ami_events'] = array();
+    $GLOBALS['ami_db'] = $db;
+}
+
+function ami_action_names()
+{
+    return array_map(function ($a) { return $a[0]; }, $GLOBALS['ami_actions']);
+}
+
+/* TRUE when no value of any AMI request contains a line break. */
+function ami_values_clean()
+{
+    foreach ($GLOBALS['ami_actions'] as $a)
+        foreach ($a[1] as $k => $v)
+            if (strpbrk("$k$v", "\r\n") !== FALSE) return FALSE;
+    return TRUE;
+}
+
+// Stands in for paloDB: devices table, recorded queries, canned rows
+class FakeDB
+{
+    public $connStatus = FALSE;
+    public $errMsg = '';
+    public $devices = array();
+    public $rows = array();
+    public $queries = array();
+    public $lastId = 7;
+
+    function getFirstRowQuery($sql, $assoc = FALSE, $params = array())
+    {
+        $this->queries[] = array($sql, $params);
+        if (stripos($sql, 'FROM devices') !== FALSE)
+            return array('n' => in_array($params[0], $this->devices, TRUE) ? 1 : 0);
+        return array();
+    }
+
+    function fetchTable($sql, $assoc = FALSE, $params = array())
+    {
+        $this->queries[] = array($sql, $params);
+        return $this->rows;
+    }
+
+    function genQuery($sql, $params = array())
+    {
+        $this->queries[] = array($sql, $params);
+        return TRUE;
+    }
+
+    function getLastInsertId()
+    {
+        return $this->lastId;
+    }
+}
+
+/* ------------------------------------------------------------ environment */
+
+if (!is_dir($framework)) {
+    check("framework checkout found at $framework", FALSE, 'set AGENDA_FRAMEWORK');
+    exit(1);
+}
+
+$scratch = sys_get_temp_dir().'/agenda-test-'.bin2hex(random_bytes(6));
+mkdir($scratch, 0700);
+register_shutdown_function(function () use ($scratch) {
+    $it = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($scratch, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $f) {
+        ($f->isDir() && !$f->isLink()) ? rmdir($f->getPathname()) : unlink($f->getPathname());
+    }
+    rmdir($scratch);
+});
+
+// Document root: framework libs + these modules; stub configuration
+$docroot = "$scratch/html";
+mkdir($docroot);
+symlink("$framework/libs", "$docroot/libs");
+mkdir("$docroot/configs");
+file_put_contents("$docroot/configs/default.conf.php",
+    "<?php\nglobal \$arrConf;\n\$arrConf['issabel_dbdir'] = '$scratch';\n".
+    "\$arrConf['issabel_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n".
+    "\$arrConf['issabel_dsn']['settings'] = 'sqlite3:///$scratch/settings.db';\n\$arrConf['basePath'] = '$docroot';\n");
+// GUI language lookup (get_language): settings.db, languages.conf.php, lang/en.lang
+$pdo = new PDO("sqlite:$scratch/settings.db");
+$pdo->exec("CREATE TABLE settings (key VARCHAR(32), value VARCHAR(32))");
+$pdo->exec("INSERT INTO settings (key, value) VALUES ('language', 'en')");
+$pdo = NULL;
+file_put_contents("$docroot/configs/languages.conf.php", "<?php\n\$languages = array('en' => 'English', 'es' => 'Español');\n");
+mkdir("$docroot/lang");
+file_put_contents("$docroot/lang/en.lang", "<?php\nglobal \$arrLang;\n\$arrLang = array();\n");
+mkdir("$docroot/modules");
+symlink("$modules/address_book", "$docroot/modules/address_book");
+symlink("$modules/calendar", "$docroot/modules/calendar");
+$_SERVER['DOCUMENT_ROOT'] = $docroot;
+chdir($docroot);
+
+require_once "$framework/libs/misc.lib.php";
+require_once "$framework/libs/paloSantoDB.class.php";
+$_SESSION = array();
+
+$libsLoaded = FALSE;
+section('load', function () use ($modules, &$libsLoaded) {
+    $ok = require_if("$modules/address_book/libs/agendaSecurity.lib.php");
+    require_once "$modules/address_book/libs/paloSantoAdressBook.class.php";
+    $ok = require_if("$modules/calendar/libs/agendaMailer.class.php") && $ok;
+    require_once "$modules/calendar/libs/paloSantoCalendar.class.php";
+    require_once "$modules/calendar/libs/calendarutils.lib.php";
+    $libsLoaded = $ok && class_exists('paloAdressBook') && class_exists('paloSantoCalendar');
+    check('address book and calendar libraries load without the real AGI library', $libsLoaded);
+});
+if (!$libsLoaded) { echo "$failures FAILED\n"; exit(1); }
+
+$abIndex = "$modules/address_book/index.php";
+$calIndex = "$modules/calendar/index.php";
+
+/* ------------------------------------------------------------ click-to-call */
+
+section('click-to-call', function () {
+    $ab = new paloAdressBook(new FakeDB());
+
+    ami_reset();
+    $ok = $ab->Call2Phone('101', '5551234', 'PJSIP/101', 'Alice');
+    check('call: returns true', $ok === TRUE);
+    check('call: connects to 127.0.0.1 as admin with events off',
+        $GLOBALS['ami_log'] == array('connect 127.0.0.1 admin events=off'), implode(', ', $GLOBALS['ami_log']));
+    check('call: sends one Originate', ami_action_names() == array('Originate'), implode(', ', ami_action_names()));
+    $p = count($GLOBALS['ami_actions']) ? $GLOBALS['ami_actions'][0][1] : array();
+    check('call: Originate rings the own device and dials the number in from-internal',
+        isset($p['Channel'], $p['Exten'], $p['Context'], $p['Priority'])
+        && $p['Channel'] === 'PJSIP/101' && $p['Exten'] === '5551234'
+        && $p['Context'] === 'from-internal' && $p['Priority'] == 1, json_encode($p));
+    check('call: Originate is asynchronous with the user callerid',
+        isset($p['Async'], $p['CallerID']) && $p['Async'] === 'true' && $p['CallerID'] === 'Alice <101>',
+        json_encode($p));
+
+    foreach (array("5551234\r\nAction: Command" => 'CRLF in the number', "5551234\n" => 'trailing newline',
+                   '555 1234' => 'space', '' => 'empty number', '+5551234' => 'plus sign') as $bad => $why) {
+        ami_reset();
+        $ok = $ab->Call2Phone('101', $bad, 'PJSIP/101', 'Alice');
+        check("call: $why refused before any AMI request", $ok === FALSE && count($GLOBALS['ami_actions']) == 0);
+    }
+    ami_reset();
+    $ok = $ab->Call2Phone('101', '5551234', "PJSIP/101\r\nAction: Hangup", 'Alice');
+    check('call: hostile device refused before any AMI request', $ok === FALSE && count($GLOBALS['ami_actions']) == 0);
+    ami_reset();
+    $ok = $ab->Call2Phone("101\r\n", '5551234', 'PJSIP/101', 'Alice');
+    check('call: hostile origin refused before any AMI request', $ok === FALSE && count($GLOBALS['ami_actions']) == 0);
+
+    ami_reset();
+    $ab->Call2Phone('101', '*97', 'PJSIP/101', "Evil\r\nAction: Command <x>");
+    check('call: feature codes (*, #) are dialable', ami_action_names() == array('Originate'));
+    check('call: callerid name without line breaks or angle brackets', ami_values_clean()
+        && strpos($GLOBALS['ami_actions'][0][1]['CallerID'], '<x>') === FALSE,
+        json_encode($GLOBALS['ami_actions']));
+
+    ami_reset();
+    $GLOBALS['ami_connect_ok'] = FALSE;
+    $ok = $ab->Call2Phone('101', '5551234', 'PJSIP/101', 'Alice');
+    check('call: AMI connection failure returns false with a message',
+        $ok === FALSE && is_string($ab->errMsg) && $ab->errMsg !== '' && count($GLOBALS['ami_actions']) == 0);
+});
+
+/* ----------------------------------------------------------------- transfer */
+
+section('transfer', function () {
+    $ab = new paloAdressBook(new FakeDB());
+    $channels = array(
+        array('Channel' => 'PJSIP/1010-00000005', 'BridgeId' => 'b2'),
+        array('Channel' => 'PJSIP/300-00000006', 'BridgeId' => 'b2'),
+        array('Channel' => 'PJSIP/101-00000001', 'BridgeId' => 'b1'),
+        array('Channel' => 'PJSIP/trunk-00000002', 'BridgeId' => 'b1'),
+    );
+
+    ami_reset($channels);
+    $ok = $ab->TransferCall('101', '5551234', 'PJSIP/101');
+    check('transfer: returns true', $ok === TRUE);
+    check('transfer: CoreShowChannels then Redirect', ami_action_names() == array('CoreShowChannels', 'Redirect'),
+        implode(', ', ami_action_names()));
+    $r = (count($GLOBALS['ami_actions']) == 2) ? $GLOBALS['ami_actions'][1][1] : array();
+    check('transfer: the bridged peer (not PJSIP/1010) is redirected to the number in from-internal',
+        $r == array('Channel' => 'PJSIP/trunk-00000002', 'Exten' => '5551234',
+                    'Context' => 'from-internal', 'Priority' => 1), json_encode($r));
+    check('transfer: no shell command, no Command action', !in_array('Command', ami_action_names()));
+
+    ami_reset(array(array('Channel' => 'PJSIP/101-00000001', 'BridgeId' => '')));
+    $ok = $ab->TransferCall('101', '5551234', 'PJSIP/101');
+    check('transfer: no bridged call → false, nothing redirected',
+        $ok === FALSE && !in_array('Redirect', ami_action_names()));
+
+    ami_reset($channels);
+    $ok = $ab->TransferCall('101', "5551234\r\nAction: Command", 'PJSIP/101');
+    check('transfer: CRLF in the number refused before any AMI request', $ok === FALSE && count($GLOBALS['ami_actions']) == 0);
+
+    ami_reset(array(array('Channel' => 'PJSIP/101-00000001', 'BridgeId' => 'b1'),
+                    array('Channel' => "PJSIP/x\r\nAction: Hangup", 'BridgeId' => 'b1')));
+    $ok = $ab->TransferCall('101', '5551234', 'PJSIP/101');
+    check('transfer: a malformed peer channel name is never sent', $ok === FALSE && ami_values_clean());
+});
+
+/* ------------------------------------------------------------------ cidname */
+
+section('cidname', function () {
+    ami_reset();
+    check('cidname: invalid number → nothing sent', paloAdressBook::setCidName("555\n1", 'Bob') === FALSE
+        && count($GLOBALS['ami_actions']) == 0);
+    ami_reset();
+    paloAdressBook::setCidName('5551234', "Bob \"B\"\r\nAction: Command");
+    check('cidname: DBPut cidname/5551234 without line breaks or quotes',
+        ami_action_names() == array('DBPut') && ami_values_clean()
+        && $GLOBALS['ami_actions'][0][1]['Family'] === 'cidname'
+        && $GLOBALS['ami_actions'][0][1]['Key'] === '5551234'
+        && strpos($GLOBALS['ami_actions'][0][1]['Val'], '"') === FALSE, json_encode($GLOBALS['ami_actions']));
+    ami_reset();
+    paloAdressBook::delCidName('5551234');
+    check('cidname: DBDel on delete', ami_action_names() == array('DBDel'));
+});
+
+/* --------------------------------------------------------------------- CSRF */
+
+section('csrf', function () use ($abIndex, $calIndex) {
+    $_SESSION = array();
+    check('csrf: no token in the session is never valid', agendaCsrfValid('') === FALSE && agendaCsrfValid('x') === FALSE);
+    $token = agendaCsrfToken();
+    check('csrf: token is 64 hex characters and stable', preg_match('/^[0-9a-f]{64}$/D', $token) === 1
+        && agendaCsrfToken() === $token);
+    check('csrf: right token valid, wrong or non-string refused', agendaCsrfValid($token)
+        && !agendaCsrfValid(strrev($token)) && !agendaCsrfValid(array($token)) && !agendaCsrfValid(NULL));
+    check('csrf: hidden input carries the token', strpos(agendaCsrfInput(), "value='$token'") !== FALSE);
+
+    if (!load_functions($abIndex, array('addressBookCsrfGuard'))) return;
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    foreach (array('save', 'commit', 'delete', 'call2phone', 'transfer_call') as $action) {
+        $_POST = array();
+        $no = addressBookCsrfGuard($action);
+        $_POST = array('agenda_csrf' => 'forged');
+        $bad = addressBookCsrfGuard($action);
+        $_POST = array('agenda_csrf' => $token);
+        $good = addressBookCsrfGuard($action);
+        check("csrf: $action rejected without or with a wrong token, accepted with it",
+            is_string($no) && is_string($bad) && is_null($good));
+    }
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $_POST = array();
+    $_GET = array('agenda_csrf' => $token);
+    check('csrf: call2phone by GET rejected even with the token', is_string(addressBookCsrfGuard('call2phone')));
+    check('csrf: read-only actions need no token', is_null(addressBookCsrfGuard('report'))
+        && is_null(addressBookCsrfGuard('show')) && is_null(addressBookCsrfGuard('download_csv')));
+    $_GET = array();
+
+    if (!load_functions($calIndex, array('calendarPreviewGuard'))) return;
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $_POST = array('agenda_csrf' => $token);
+    check('csrf: previewtts by GET rejected', is_string(calendarPreviewGuard()));
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_POST = array();
+    check('csrf: previewtts POST without token rejected', is_string(calendarPreviewGuard()));
+    $_POST = array('agenda_csrf' => $token);
+    check('csrf: previewtts POST with token accepted', is_null(calendarPreviewGuard()));
+
+    // REST: browser session needs the header, Basic-auth API clients do not
+    $_POST = array();
+    $_SESSION = array('agenda_csrf' => $token);
+    check('csrf: REST without a GUI session (HTTP Basic) is not affected', agendaRestCsrfValid() === TRUE);
+    $_SESSION['issabel_user'] = 'alice';
+    check('csrf: REST with a GUI session and no header rejected', agendaRestCsrfValid() === FALSE);
+    $_SERVER['HTTP_X_CSRF_TOKEN'] = 'forged';
+    check('csrf: REST with a wrong header rejected', agendaRestCsrfValid() === FALSE);
+    $_SERVER['HTTP_X_CSRF_TOKEN'] = $token;
+    check('csrf: REST with the X-CSRF-Token header accepted', agendaRestCsrfValid() === TRUE);
+    unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+    $_SESSION = array();
+});
+
+/* ------------------------------------------------- reminder destinations */
+
+section('reminder policy', function () use ($scratch) {
+    $db = new FakeDB();
+    $db->devices = array('101', '102');
+    check('policy: an extension of the devices table is internal', agendaIsInternalExtension($db, '102'));
+    check('policy: an external number is not', !agendaIsInternalExtension($db, '5551234'));
+    check('policy: a trailing newline or non-digits are not', !agendaIsInternalExtension($db, "101\n")
+        && !agendaIsInternalExtension($db, '10*') && !agendaIsInternalExtension($db, NULL));
+
+    @mkdir("$scratch/tpl"); @mkdir("$scratch/spool"); @mkdir("$scratch/spool/outgoing");
+    $cal = new paloSantoCalendar(new FakeDB(), 5, "$scratch/tpl", "$scratch/spool/outgoing");
+    $cal->reminderValidator = function ($n) use ($db) { return agendaIsInternalExtension($db, $n); };
+    $ev = $cal->nuevoEvento();
+    $thrown = FALSE;
+    try { $ev->asignarRecordatorio('5551234', 'hello', 10); }
+    catch (InvalidCalendarReminderException $e) { $thrown = TRUE; }
+    check('policy: a reminder to an external number is refused', $thrown);
+    $thrown = FALSE;
+    try { $ev->asignarRecordatorio("101\n", 'hello', 10); }
+    catch (InvalidCalendarReminderException $e) { $thrown = TRUE; }
+    check('policy: a reminder number with a newline is refused', $thrown);
+    $thrown = FALSE;
+    try { $ev->asignarRecordatorio('102', "hello\r\nSet: X=1", 10); }
+    catch (InvalidCalendarReminderException $e) { $thrown = TRUE; }
+    check('policy: reminder text with line breaks is refused', $thrown);
+    $ev->asignarRecordatorio('102', 'hello', 10);
+    check('policy: a reminder to another internal extension is accepted', $ev->reminder_callnum === '102');
+
+    // TTS test call
+    ami_reset(array(), array('DEVICE/101/dial' => 'PJSIP/101', 'AMPUSER/101/cidname' => 'Alice'));
+    $msg = previewTTS('5551234', 'hello', $db);
+    check('preview: external number refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
+    $msg = previewTTS("101\r\nAction: Command", 'hello', $db);
+    check('preview: hostile number refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
+    $msg = previewTTS('101', "hi\r\nAction: Command", $db);
+    check('preview: text with line breaks refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
+});
+
+/* --------------------------------------------------------------- call files */
+
+section('call files', function () use ($scratch) {
+    $db = new FakeDB();
+    $db->devices = array('101');
+    $cal = new paloSantoCalendar(new FakeDB(), 5, "$scratch/tpl", "$scratch/spool/outgoing");
+    $cal->reminderValidator = function ($n) use ($db) { return agendaIsInternalExtension($db, $n); };
+
+    $start = time() + 7200;
+    $ev = $cal->nuevoEvento();
+    $ev->title = 'Meeting';
+    $ev->timestamp_start = $start;
+    $ev->timestamp_end = $start + 3600;
+    $ev->asignarRecordatorio('101', 'Hello "boss" \\ bye', 10);
+    $ev->guardarEvento();
+
+    $file = "$scratch/spool/outgoing/event_7_0.call";
+    check('callfile: created in the outgoing directory as event_<id>_<n>.call', is_file($file));
+    $c = is_file($file) ? file_get_contents($file) : '';
+    check('callfile: calls the internal extension through from-internal',
+        strpos($c, "Channel: Local/101@from-internal\n") === 0, $c);
+    check('callfile: mtime is the call time (10 minutes before the event)',
+        is_file($file) && filemtime($file) == $start - 600);
+    check('callfile: TTS text without quotes or backslashes', strpos($c, 'boss') !== FALSE
+        && strpos($c, '"boss"') === FALSE && strpos($c, '\\') === FALSE, $c);
+    $left = glob("$scratch/spool/tmp/*");
+    check('callfile: no temporary file left behind', is_array($left) && count($left) == 0, implode(', ', (array)$left));
+
+    // a reminder stored before the policy (external number) is not recreated
+    $old = new paloSantoCalendarEvent(new FakeDB(), 5, "$scratch/tpl", "$scratch/spool/outgoing", array(
+        'id' => 8, 'uid' => 5, 'starttime' => date('Y-m-d H:i', $start), 'endtime' => date('Y-m-d H:i', $start + 3600),
+        'subject' => 'Old', 'description' => '', 'color' => '#3366CC', 'eventtype' => 1,
+        'asterisk_call' => 'on', 'call_to' => '0015551234', 'recording' => 'x', 'reminderTimer' => 10,
+        'notification' => 'off', 'emails_notification' => ''));
+    $old->reminderValidator = $cal->reminderValidator;
+    $old->guardarEvento();
+    check('callfile: stored external reminder is not called again', !is_file("$scratch/spool/outgoing/event_8_0.call"));
+
+    $ev->borrarEvento();
+    check('callfile: deleting the event removes its call files', !is_file($file));
+});
+
+/* ------------------------------------------------------------------- iCal */
+
+section('ical', function () use ($scratch) {
+    $cal = new paloSantoCalendar(new FakeDB(), 5, "$scratch/tpl", "$scratch/spool/outgoing");
+    $ev = $cal->nuevoEvento();
+    $ev->title = "a;b,c\\d\nBEGIN:VEVENT";
+    check('ical: SUMMARY text escaped on one line', $ev->ical_title === 'a\\;b\\,c\\\\d\\nBEGIN:VEVENT', $ev->ical_title);
+});
+
+/* ------------------------------------------------------------------ mailer */
+
+section('mailer', function () use ($scratch) {
+    $m = new AgendaMailer();
+    $ics = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n";
+    $att = array(array('name' => 'icalout.ics', 'type' => 'text/calendar', 'content' => $ics));
+
+    check('mailer: CRLF in the recipient refused',
+        is_null($m->buildMessage('noreply@pbx.example', 'PBX', "a@example.com\r\nBcc: evil@example.net", '', 's', 'b')));
+    check('mailer: CRLF in the sender refused',
+        is_null($m->buildMessage("noreply@pbx\nBcc: x@y.z", 'PBX', 'a@example.com', '', 's', 'b')));
+    check('mailer: invalid recipient refused', is_null($m->buildMessage('noreply@pbx.example', '', 'not-an-address', '', 's', 'b')));
+
+    $msg = $m->buildMessage('noreply@pbx.example', "Alice\r\nBcc: evil@example.net", 'bob@example.com',
+        'Bob', "New event: Hi\r\nBcc: evil@example.net", '<b>x</b>', $att);
+    check('mailer: message built', is_string($msg));
+    $msg = (string)$msg;
+    list($head) = explode("\n\n", $msg, 2);
+    check('mailer: no injected header line', !preg_match('/^Bcc:/mi', $head), $head);
+    check('mailer: To and From headers', preg_match('/^To: "Bob" <bob@example\.com>$/m', $head) === 1
+        && preg_match('/^From: .*<noreply@pbx\.example>$/m', $head) === 1, $head);
+    check('mailer: multipart/mixed with the base64 .ics attachment',
+        strpos($head, 'Content-Type: multipart/mixed; boundary=') !== FALSE
+        && strpos($msg, 'Content-Disposition: attachment; filename="icalout.ics"') !== FALSE
+        && strpos($msg, chunk_split(base64_encode($ics), 76, "\n")) !== FALSE);
+    $u = $m->buildMessage('noreply@pbx.example', 'José', 'bob@example.com', '', 'Reunión', 'x');
+    check('mailer: non-ASCII subject is RFC 2047 encoded', preg_match('/^Subject: =\?UTF-8\?[BQ]\?/mi', (string)$u) === 1);
+
+    $out = "$scratch/sent.eml";
+    $m->sendmail = array('/bin/sh', '-c', 'cat > "$0"', $out);
+    check('mailer: send pipes the message to the sendmail argv',
+        $m->send('noreply@pbx.example', 'PBX', 'bob@example.com', 'Bob', 'S', 'B') === TRUE
+        && is_file($out) && strpos(file_get_contents($out), 'To: "Bob" <bob@example.com>') !== FALSE);
+    $m->sendmail = array('/bin/sh', '-c', 'cat >/dev/null; exit 75');
+    check('mailer: a failing sendmail returns false',
+        $m->send('noreply@pbx.example', 'PBX', 'bob@example.com', '', 'S', 'B') === FALSE && is_string($m->errMsg));
+    check('mailer: an invalid recipient is never handed to sendmail',
+        $m->send('noreply@pbx.example', 'PBX', "x@y.z\nBcc: a@b.c", '', 'S', 'B') === FALSE);
+});
+
+/* -------------------------------------------------------------- CSV export */
+
+section('csv export', function () use ($abIndex) {
+    if (!load_functions($abIndex, array('addressBookCsvHeader', 'addressBookCsv'))) return;
+    $csv = addressBookCsv(array(
+        array('name' => '=HYPERLINK("http://x")', 'last_name' => 'O"Neil', 'telefono' => '5551234',
+              'email' => 'a@b.c', 'notes' => "line1\nline2, more", 'status' => 'isPrivate', 'company' => '@SUM(A1)'),
+    ));
+    $lines = explode("\r\n", $csv);
+    check('csv: header row is the import format', strpos($lines[0], '"Name","Last Name","Work\'s Phone Number"') === 0, $lines[0]);
+    $h = fopen('php://memory', 'w+');
+    fwrite($h, $csv);
+    rewind($h);
+    $head = fgetcsv($h, 0, ',', '"', '');
+    $row = fgetcsv($h, 0, ',', '"', '');
+    fclose($h);
+    check('csv: 16 columns', is_array($head) && count($head) == 16 && is_array($row) && count($row) == 16);
+    check('csv: formulas neutralized with a leading quote',
+        $row[0] === "'=HYPERLINK(\"http://x\")" && $row[11] === "'@SUM(A1)", json_encode($row));
+    check('csv: quotes, commas and newlines survive a round trip',
+        $row[1] === 'O"Neil' && $row[14] === "line1\nline2, more" && $row[2] === '5551234', json_encode($row));
+});
+
+/* ---------------------------------------------------------------- MicroSIP */
+
+section('microsip', function () use ($abIndex) {
+    if (!load_functions($abIndex, array('addressBookMicrosip'))) return;
+    $db = new FakeDB();
+    $db->rows = array(array('firstname' => 'Ann', 'lastname' => 'Lee', 'number' => '5551234',
+        'phone' => '', 'mobile' => '', 'email' => 'ann@x.y'));
+    $ast = new FakeDB();
+    $ast->rows = array(array('name' => 'Alice', 'extension' => '101'));
+    $json = addressBookMicrosip($db, $ast, 5);
+    $sql = count($db->queries) ? $db->queries[0][0] : '';
+    check('microsip: only the user\'s own and public contacts are queried',
+        preg_match("/\\(iduser = \\? OR status = 'isPublic'\\)/", $sql) === 1 && $db->queries[0][1] === array(5), $sql);
+    $d = json_decode((string)$json, TRUE);
+    check('microsip: JSON with contacts and extensions', is_array($d) && count($d['items']) == 2
+        && $d['items'][0]['number'] === '5551234' && $d['items'][0]['name'] === 'Ann Lee'
+        && $d['items'][1]['number'] === '101' && $d['items'][1]['name'] === 'Alice', (string)$json);
+    $db2 = new FakeDB();
+    $json = addressBookMicrosip($db2, $ast, FALSE);
+    check('microsip: unknown user gets no external contacts', count($db2->queries) == 0);
+});
+
+/* -------------------------------------------------------------- voicemail */
+
+section('voicemail emails', function () use ($scratch) {
+    file_put_contents("$scratch/voicemail.conf",
+        "[default]\n100 => 1234,Short\n101 => 1234,Bob,bob@example.com,,attach=yes\n102 => 1234,NoMail,\n; 103 => x\n");
+    $ab = new paloAdressBook(new FakeDB());
+    $r = $ab->getMailsFromVoicemail("$scratch/voicemail.conf");
+    check('voicemail: mailboxes with an email, short lines skipped', $r === array('101' => 'bob@example.com'), json_encode($r));
+    check('voicemail: missing file → empty list', $ab->getMailsFromVoicemail("$scratch/none.conf") === array());
+});
+
+/* --------------------------------------------------- PHP 8 class loading */
+
+section('constructors', function () use ($docroot, $modules) {
+    $cases = array(
+        'SOAP_AddressBook' => "$modules/address_book/scenarios/SOAP_AddressBook.class.php",
+        'SOAP_Calendar' => "$modules/calendar/scenarios/SOAP_Calendar.class.php",
+    );
+    foreach ($cases as $class => $file) {
+        // a class that does not compile on PHP 8 is a fatal error: own process
+        // warnings from the framework itself (no /etc/amportal.conf on a
+        // development machine) are not counted, only those of this module
+        $code = 'error_reporting(E_ALL); $w = array(); $fw = realpath($argv[3]);'.
+            'set_error_handler(function ($n, $s, $f, $l) use (&$w, $fw) { if (strpos(realpath($f) ?: $f, $fw) === 0) return true;'.
+            ' $w[] = "$s at ".basename($f).":$l"; return true; });'.
+            '$_SERVER["DOCUMENT_ROOT"] = $argv[1]; chdir($argv[1]); $_SERVER["PHP_AUTH_USER"] = "alice";'.
+            'require $argv[2];'.
+            '$o = new '.$class.'(NULL);'.
+            '$p = new ReflectionProperty($o, "core"); $core = $p->getValue($o);'.
+            '$c = new ReflectionProperty($core, "_dbCache");'.
+            'echo is_array($c->getValue($core)) ? "CONSTRUCTED" : "NOT CONSTRUCTED", "\n", get_class($core), "\n";'.
+            'echo implode("\n", $w);';
+        $out = array(); $rc = 0;
+        exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code).' '.escapeshellarg($docroot).' '.
+            escapeshellarg($file).' '.escapeshellarg($GLOBALS['framework']).' 2>&1', $out, $rc);
+        $core = str_replace('SOAP_', 'core_', $class);
+        check("$class: loads on PHP 8 and its core_ constructor runs",
+            $rc == 0 && isset($out[0], $out[1]) && $out[0] === 'CONSTRUCTED' && $out[1] === $core,
+            implode("\n  ", $out));
+        check("$class: no warnings while loading and constructing", $rc == 0 && count($out) == 2, implode("\n  ", $out));
+    }
+});
+
+echo ($failures == 0) ? "ALL PASS\n" : "$failures FAILED\n";
+exit($failures == 0 ? 0 : 1);

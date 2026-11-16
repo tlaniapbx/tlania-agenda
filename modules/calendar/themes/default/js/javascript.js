@@ -55,7 +55,21 @@ if (!Date.prototype.toISOString ) {
 	}());
 }
 
+// Session token (CSRF) rendered by the module in the calendar page
+function agendaCsrfToken()
+{
+    return $('input[name="agenda_csrf"]').first().val() || '';
+}
+
 $(document).ready(function() {
+    /* Every request that changes an event (REST POST/DELETE to the same
+     * server) carries the token in the X-CSRF-Token header. */
+    $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
+        var type = (options.type || 'GET').toUpperCase();
+        if (type != 'GET' && type != 'HEAD' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(options.url))
+            jqXHR.setRequestHeader('X-CSRF-Token', agendaCsrfToken());
+    });
+
 	/* El DatePicker debe de inicializarse ANTES que el FullCalendar porque la
      * inicialización del FullCalendar toma todo el ancho restante disponible
      * al momento de dibujarse, y si el DatePicker se inicializa después, la
@@ -230,6 +244,7 @@ $(document).ready(function() {
             action:     'previewtts',
             call_to:    call_to,
             tts:        tts,
+            agenda_csrf: agendaCsrfToken(),
             rawmode:    'yes'
         }, function(response) {
             if (response.status == 'error') {

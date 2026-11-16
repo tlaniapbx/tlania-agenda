@@ -30,6 +30,20 @@ $documentRoot = $_SERVER["DOCUMENT_ROOT"];
 require_once "$documentRoot/libs/REST_Resource.class.php";
 require_once "$documentRoot/libs/paloSantoJSON.class.php";
 require_once "$documentRoot/modules/calendar/libs/core.class.php";
+require_once "$documentRoot/modules/address_book/libs/agendaSecurity.lib.php";
+
+/* 403 response when a session-authenticated (browser) request that changes
+ * data lacks the X-CSRF-Token header, NULL otherwise. */
+function calendarEventCsrfRefusal()
+{
+    if (agendaRestCsrfValid()) return NULL;
+    header('HTTP/1.1 403 Forbidden');
+    $json = new paloSantoJSON();
+    $json->set_status("ERROR");
+    $json->set_error(array('fc' => 'CSRF', 'fm' => 'Forbidden',
+        'fd' => 'Invalid or missing CSRF token, please reload the page', 'cn' => 'CalendarEvent'));
+    return $json->createJSON();
+}
 
 define('REST_CALENDAR_BASEURL', '/rest.php/'.$arrConf['module_name'].'/CalendarEvent/');
 
@@ -67,8 +81,8 @@ class CalendarEventBase extends REST_Resource
 
         // FullCalendar manda fechas como timestamps de Unix
         if ($bFullCalendar) {
-            if (isset($_GET['start'])) $_GET['startdate'] = date('Y-m-d', $_GET['start']);
-            if (isset($_GET['end'])) $_GET['enddate'] = date('Y-m-d', $_GET['end']);
+            if (isset($_GET['start'])) $_GET['startdate'] = date('Y-m-d', (int)$_GET['start']);
+            if (isset($_GET['end'])) $_GET['enddate'] = date('Y-m-d', (int)$_GET['end']);
         }
 
         $startdate = isset($_GET['startdate']) ? $_GET['startdate'] : NULL;
@@ -126,6 +140,8 @@ class CalendarEventBase extends REST_Resource
 
     function HTTP_POST()
     {
+        $refusal = calendarEventCsrfRefusal();
+        if (!is_null($refusal)) return $refusal;
         $json = new paloSantoJSON();
         if (!isset($_SERVER['CONTENT_TYPE']) || strpos($_SERVER['CONTENT_TYPE'], 'application/x-www-form-urlencoded') !== 0) {
             header('HTTP/1.1 415 Unsupported Media Type');
@@ -207,6 +223,8 @@ class CalendarEventById extends REST_Resource
 
     function HTTP_POST()
     {
+        $refusal = calendarEventCsrfRefusal();
+        if (!is_null($refusal)) return $refusal;
         $json = new paloSantoJSON();
         if (!isset($_SERVER['CONTENT_TYPE']) || strpos($_SERVER['CONTENT_TYPE'], 'application/x-www-form-urlencoded') !== 0) {
             header('HTTP/1.1 415 Unsupported Media Type');
@@ -247,6 +265,8 @@ class CalendarEventById extends REST_Resource
 
     function HTTP_DELETE()
     {
+        $refusal = calendarEventCsrfRefusal();
+        if (!is_null($refusal)) return $refusal;
         $pCore_Calendar = new core_Calendar();
         $json = new paloSantoJSON();
         $result = $pCore_Calendar->delCalendarEvent($this->_idNumero);

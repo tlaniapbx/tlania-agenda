@@ -21,34 +21,71 @@
   +----------------------------------------------------------------------+
 */
 
-function previewTTS($call_to, $tts)
+require_once dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php';
+
+/*
+ * Test call that reads $tts to the internal extension $call_to. Returns NULL
+ * on success or an error message. $pDBAsterisk (paloDB on the asterisk
+ * database) is used to refuse anything but an extension of the devices table.
+ */
+function previewTTS($call_to, $tts, $pDBAsterisk)
 {
-    require_once '/var/lib/asterisk/agi-bin/phpagi-asmanager.php';
-
-    // Número a llamar sólo puede ser numérico
-    if (!preg_match('/^\d+$/', $call_to))
+    // Número a llamar sólo puede ser una extensión interna
+    if (!is_string($call_to) || !preg_match('/^\d+$/D', $call_to))
         return _tr('Invalid extension to call for reminder');
+    if (!agendaIsInternalExtension($pDBAsterisk, $call_to))
+        return _tr('Reminders can only call internal extensions');
 
-    // Texto a generar no debe contener saltos de línea
-    if (FALSE !== strpbrk($tts, "\r\n"))
+    // Texto a generar no debe contener saltos de línea ni controles
+    $tts = is_string($tts) ? $tts : '';
+    if (preg_match('/[\x00-\x1F\x7F]/', $tts))
         return _tr('Reminder text may not have newlines');
+    $tts = trim(str_replace(array('"', '\\'), ' ', $tts));
+    if ($tts === '') return _tr('error_recording');
 
-    // Obtener la información para poder ejecutar la marcación
-    $astman = new AGI_AsteriskManager();
-    if (!$astman->connect('127.0.0.1', 'admin' , obtenerClaveAMIAdmin()))
+    // Text to speech engine: picotts.agi when installed, else festival
+    if (file_exists('/var/lib/asterisk/agi-bin/picotts.agi')) {
+        $app = 'AGI';
+        $data = "picotts.agi,\"$tts\",".calendarPicoLanguage();
+    } elseif (isFestivalActive()) {
+        $app = 'Festival';
+        $data = $tts;
+    } else {
+        return _tr('Text to speech is not available (install picotts or festival)');
+    }
+
+    $astman = agendaAmiConnect();
+    if (is_null($astman))
         return _tr('Error when connecting to Asterisk Manager');
 
     // Claves registradas por FreePBX
     $cidname = $astman->database_get('AMPUSER', $call_to.'/cidname');
     $dial = $astman->database_get('DEVICE', $call_to.'/dial');
+    if (!agendaValidDevice($dial)) {
+        $astman->disconnect();
+        return _tr('Invalid extension to call for reminder');
+    }
 
-    $r = $astman->Originate($dial,
-        NULL, NULL, NULL,
-        'Festival', $tts,
-        NULL, "{$cidname} <{$call_to}>", "TTS={$tts}", NULL, TRUE);
+    $r = $astman->send_request('Originate', array(
+        'Channel'       =>  $dial,
+        'Application'   =>  $app,
+        'Data'          =>  $data,
+        'CallerID'      =>  agendaAmiText($cidname)." <$call_to>",
+        'Variable'      =>  "TTS=$tts",
+        'Async'         =>  'true',
+    ));
     $astman->disconnect();
-
+    if (!is_array($r) || !isset($r['Response']) || strcasecmp($r['Response'], 'Success') != 0)
+        return _tr("The call couldn't be realized");
     return NULL;
+}
+
+/* picotts language for the GUI language */
+function calendarPicoLanguage()
+{
+    $picolang = array('en' => 'en-EN', 'es' => 'es-ES', 'fr' => 'fr-FR', 'it' => 'it-IT', 'de' => 'de-DE');
+    $lang = get_language();
+    return isset($picolang[$lang]) ? $picolang[$lang] : 'en-EN';
 }
 
 function searchCalendarContacts($search, $issabeluser)
@@ -87,10 +124,14 @@ SQL_BUSCAR;
     return $response;
 }
 
+/* TRUE when the festival server (festival.service of issabel-pbx) runs. */
 function isFestivalActive()
 {
-    $output = $retval = NULL;
-    exec('/sbin/service festival status', $output, $retval);
-    return ($retval == 0);
+    $pipes = NULL;
+    $proc = @proc_open(array('/usr/bin/systemctl', 'is-active', '--quiet', 'festival.service'),
+        array(0 => array('file', '/dev/null', 'r'), 1 => array('file', '/dev/null', 'w'),
+              2 => array('file', '/dev/null', 'w')), $pipes);
+    if (!is_resource($proc)) return FALSE;
+    return (proc_close($proc) == 0);
 }
 ?>

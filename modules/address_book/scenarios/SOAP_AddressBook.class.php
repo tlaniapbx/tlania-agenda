@@ -24,7 +24,13 @@
 $root = $_SERVER["DOCUMENT_ROOT"];
 require_once("$root/modules/address_book/libs/core.class.php");
 
-class SOAP_AddressBook extends core_AddressBook
+/*
+ * The SOAP operations take one $request object, while core_AddressBook (also
+ * used by the REST resources) takes the parameters one by one. PHP 8 refuses
+ * overrides with incompatible signatures, so this class wraps a
+ * core_AddressBook instead of extending it; the SOAP operations are unchanged.
+ */
+class SOAP_AddressBook
 {
     /**
      * SOAP Server Object
@@ -34,24 +40,42 @@ class SOAP_AddressBook extends core_AddressBook
     private $objSOAPServer;
 
     /**
+     * Address book implementation
+     *
+     * @var core_AddressBook
+     */
+    private $core;
+
+    /**
      * Constructor
      *
      * @param  object   $objSOAPServer     SOAP Server Object
      */
-    public function SOAP_AddressBook($objSOAPServer)
+    public function __construct($objSOAPServer)
     {
-        parent::core_AddressBook();
+        $this->core = new core_AddressBook();
         $this->objSOAPServer = $objSOAPServer;
     }
 
     /**
-     * Static function that calls to the function getFP of its parent
+     * Static function that calls to the function getFP of core_AddressBook
      *
      * @return  array     Array with the definition of the function points.
      */
     public static function getFP()
     {
-        return parent::getFP();
+        return core_AddressBook::getFP();
+    }
+
+    private static function _param($request, $name)
+    {
+        return (is_object($request) && isset($request->$name)) ? $request->$name : NULL;
+    }
+
+    private function _fault()
+    {
+        $eMSG = $this->core->getError();
+        $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
     }
 
     /**
@@ -68,11 +92,9 @@ class SOAP_AddressBook extends core_AddressBook
     public function listAddressBook($request)
     {
 
-        $return = parent::listAddressBook($request->addressBookType,$request->offset,$request->limit);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->core->listAddressBook(self::_param($request, 'addressBookType'),
+            self::_param($request, 'offset'), self::_param($request, 'limit'));
+        if(!$return) $this->_fault();
         return $return;
     }
 
@@ -88,11 +110,10 @@ class SOAP_AddressBook extends core_AddressBook
      */
     public function addAddressBookContact($request)
     {
-        $return = parent::addAddressBookContact($request->phone,$request->first_name,$request->last_name,$request->email);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->core->addAddressBookContact(self::_param($request, 'phone'),
+            self::_param($request, 'first_name'), self::_param($request, 'last_name'),
+            self::_param($request, 'email'));
+        if(!$return) $this->_fault();
         return array("return" => $return);
     }
 
@@ -105,11 +126,8 @@ class SOAP_AddressBook extends core_AddressBook
      */
     public function delAddressBookContact($request)
     {
-        $return = parent::delAddressBookContact($request->id);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->core->delAddressBookContact(self::_param($request, 'id'));
+        if(!$return) $this->_fault();
         return array("return" => $return);
     }
 }

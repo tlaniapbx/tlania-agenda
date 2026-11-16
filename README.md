@@ -13,7 +13,46 @@ It uses the [Asterisk©](http://www.asterisk.org/ "Asterisk Home Page") open sou
 Agenda
 ----
 
-Agenda for Issabel.
+Agenda de Issabel: libreta de direcciones (contactos externos e internos, llamar y transferir
+con un clic, importación y exportación CSV, directorio para MicroSIP) y calendario (eventos con
+aviso por correo y llamada recordatorio con texto a voz). Ambos módulos tienen API SOAP y REST.
+
+Modernización (rama `modernization`)
+----
+
+Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + Asterisk 24**, junto con los
+forks `framework`, `issabelPBX`, `pbx` y `system`.
+
+- **Empaquetado:** sin `php-PHPMailer` (no existe en EL10); `festival` pasa a `Recommends`.
+  Sin copias en `/tmp` ni instalador como root: el `%post` registra los menús y crea o
+  actualiza las bases con `issabel-dbprocess`. El RPM solo es dueño de sus dos módulos y del
+  directorio de fotos `/var/www/address_book_images` (del usuario `asterisk`). Requiere
+  `issabel-framework >= 5.0.0-6`, `issabelPBX`, `php-gd` y `php-pdo`.
+- **PHP 8.5:** constructores `__construct`; las clases SOAP envuelven a las clases `core_*`
+  en vez de heredarlas (PHP 8 rechaza las firmas incompatibles), sin cambiar las operaciones
+  SOAP; sin `count()` sobre `false`/`null` ni índices fuera de rango.
+- **Asterisk 24:** llamar y transferir van por AMI (`127.0.0.1`, usuario `admin`, clave de
+  `/etc/issabel.conf`). La transferencia busca el canal del usuario y su par puenteado con
+  `CoreShowChannels` y lo redirige con `Redirect` (antes: `asterisk -rx | grep`). El estado de
+  festival se consulta con `systemctl`. El texto a voz usa `picotts.agi` si existe, si no
+  festival, y si no hay ninguno avisa. Los archivos de llamada se escriben en
+  `/var/spool/asterisk/tmp` y se renombran a `outgoing` (sin `system("mv")`).
+- **Correo:** las notificaciones salen por `/usr/sbin/sendmail -t -i` (argv, sin shell) con
+  cabeceras MIME/RFC 2047 y el `.ics` adjunto; las direcciones con saltos de línea se
+  rechazan.
+- **Seguridad:** todo número que llega a AMI se valida (solo dígitos, `*` y `#`); token CSRF
+  en guardar, borrar, importar, llamar, transferir, probar texto a voz (solo POST) y en las
+  peticiones REST hechas con la sesión del navegador (cabecera `X-CSRF-Token`; los clientes
+  con autenticación HTTP Basic no cambian). Los recordatorios y la prueba de voz solo llaman a
+  extensiones internas (tabla `devices`), nunca a números externos. Solo el dueño cambia un
+  contacto externo. El directorio MicroSIP lista los contactos propios y los públicos. La
+  exportación CSV va entrecomillada y neutraliza fórmulas (`=`, `+`, `-`, `@`). Las fotos se
+  validan por contenido y se guardan con nombre generado. Gravatar queda desactivado por
+  omisión (`$arrConfModule['gravatar']` en `address_book/configs/default.conf.php`; tiempo
+  máximo de 3 s).
+
+**Pruebas:** `php tests/agenda_test.php` y `bash tests/packaging_test.sh` (sin Asterisk ni
+bases de datos: AMI y paloDB se sustituyen por dobles de prueba).
 
 
 License

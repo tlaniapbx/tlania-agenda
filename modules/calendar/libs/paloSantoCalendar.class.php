@@ -30,6 +30,8 @@ define ('CALENDAR_DATE_FORMAT', 'Y-m-dP');
 define ('CALENDAR_DATETIME_FORMAT', 'Y-m-d\TH:i:sP');
 define ('PALOCALENDAR_EMAIL_REGEXP', '/^("?([^"]*)"?\s*)?<?([a-z0-9]+([\._\-]?[a-z0-9]+[_\-]?)*@[a-z0-9]+([\._\-]?[a-z0-9]+)*(\.[a-z0-9]{2,4})+)>?$/');
 
+require_once dirname(__FILE__).'/agendaMailer.class.php';
+
 class InvalidCalendarReminderException extends Exception {}
 class InvalidCalendarPropertyException extends Exception {}
 class FailedEventUpdateException extends Exception {}
@@ -43,6 +45,12 @@ class paloSantoCalendar
     private $_userid;
     private $_tpldir;
     private $_calldir;
+
+    /**
+     * Optional callable($callnum): TRUE when a reminder may call that number
+     * (the module allows only internal extensions, see core_Calendar).
+     */
+    public $reminderValidator = NULL;
 
     /**
      * Constructor del objeto fábrica de eventos de calendario. Se requiere,
@@ -95,7 +103,9 @@ class paloSantoCalendar
      */
     function nuevoEvento()
     {
-        return new paloSantoCalendarEvent($this->_DB, $this->_userid, $this->_tpldir, $this->_calldir);
+        $ev = new paloSantoCalendarEvent($this->_DB, $this->_userid, $this->_tpldir, $this->_calldir);
+        $ev->reminderValidator = $this->reminderValidator;
+        return $ev;
     }
 
     /**
@@ -160,8 +170,10 @@ class paloSantoCalendar
     {
         $objlist = array();
         foreach ($recordset as $tupla) {
-            $objlist[] = new paloSantoCalendarEvent($this->_DB, $this->_userid,
+            $ev = new paloSantoCalendarEvent($this->_DB, $this->_userid,
                 $this->_tpldir, $this->_calldir, $tupla);
+            $ev->reminderValidator = $this->reminderValidator;
+            $objlist[] = $ev;
         }
         return $objlist;
     }
@@ -215,6 +227,9 @@ class paloSantoCalendarEvent
 
     private $_tpldir = NULL;
     private $_calldir = NULL;
+
+    /** See paloSantoCalendar::$reminderValidator */
+    public $reminderValidator = NULL;
 
     /**
      * Constructor de un evento de calendario. Este constructor sólo debería ser
@@ -293,6 +308,11 @@ class paloSantoCalendarEvent
         if (in_array($s, array('date_start', 'date_end'))) {
             $s = str_replace('date_', '_timestamp_', $s);
             return date(CALENDAR_DATE_FORMAT, $this->$s);
+        }
+        if ($s == 'ical_title') {
+            // RFC 5545 TEXT: one line, backslash, semicolon and comma escaped
+            return str_replace(array('\\', ';', ',', "\r\n", "\n", "\r"),
+                array('\\\\', '\\;', '\\,', '\\n', '\\n', '\\n'), (string)$this->_title);
         }
         if (in_array($s, array('icalstart', 'icalend'))) {
             $s = str_replace('ical', '_timestamp_', $s);
@@ -393,11 +413,14 @@ class paloSantoCalendarEvent
     function asignarRecordatorio($callnum, $tts, $minutes)
     {
         // Número a marcar debe ser no-vacío y consistir sólo de dígitos
-        if (!preg_match('/^\d+$/', $callnum))
+        if (!is_string($callnum) || !preg_match('/^\d+$/D', $callnum))
             throw new InvalidCalendarReminderException(_tr('Invalid extension to call for reminder'));
+        if (!is_null($this->reminderValidator) && !call_user_func($this->reminderValidator, $callnum))
+            throw new InvalidCalendarReminderException(_tr('Reminders can only call internal extensions'));
 
-        // Texto a generar no debe contener saltos de línea
-        if (FALSE !== strpbrk($tts, "\r\n"))
+        // Texto a generar no debe contener saltos de línea ni otros controles
+        $tts = (string)$tts;
+        if (preg_match('/[\x00-\x1F\x7F]/', $tts))
             throw new InvalidCalendarReminderException(_tr('Reminder text may not have newlines'));
 
         $minutes = (int)$minutes;
@@ -509,9 +532,9 @@ SQL_UPDATE_EVENT;
     // Procedimiento para borrar todos los archivos de llamada pendientes
     private function _borrarArchivosLlamadaEvento()
     {
-        array_map(
-            'unlink',
-            glob($this->_calldir."/event_{$this->_id}_*.call"));
+        if (is_null($this->_id)) return;
+        $files = glob($this->_calldir.'/event_'.(int)$this->_id.'_*.call');
+        if (is_array($files)) array_map('unlink', $files);
     }
 
     // Procedimiento para crear los archivos de llamada con la periodicidad requerida
@@ -519,6 +542,9 @@ SQL_UPDATE_EVENT;
     private function _crearArchivosLlamadaEventoPeriodico()
     {
         if (is_null($this->_reminder_callnum)) return;
+        // Stored before the destination policy existed: never call it again
+        if (!is_null($this->reminderValidator)
+            && !call_user_func($this->reminderValidator, $this->_reminder_callnum)) return;
 
         $horasNotificacion = $this->generarIntervalosEventoPeriodico();
         $timestampHoy = time();
@@ -593,43 +619,42 @@ SQL_UPDATE_EVENT;
 
         $plang = isset($picolang[$lang])?$picolang[$lang]:'en-EN';
 
-        if(file_exists("/var/lib/asterisk/agi-bin/picotts.agi")) {
-        $sContenido = <<<CONTENIDO_ARCHIVO_AUDIO
-Channel: Local/{$this->_reminder_callnum}@from-internal
-CallerID: $sCallerID
-MaxRetries: $iRetries
-RetryTime: 60
-WaitTime: 30
-Application: AGI
-Data: picotts.agi,"{$this->_reminder_tts}",$plang
-CONTENIDO_ARCHIVO_AUDIO;
+        // Text to speech argument: no quotes, backslashes or line breaks
+        $tts = trim(preg_replace('/[\x00-\x1F\x7F"\\\\]+/', ' ', (string)$this->_reminder_tts));
+        $callnum = $this->_reminder_callnum;
+        $sCallerID = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $sCallerID);
 
- 
+        if (file_exists("/var/lib/asterisk/agi-bin/picotts.agi")) {
+            $sAplicacion = "Application: AGI\nData: picotts.agi,\"$tts\",$plang\n";
         } else {
-      
-        $sContenido = <<<CONTENIDO_ARCHIVO_AUDIO
-Channel: Local/{$this->_reminder_callnum}@from-internal
-CallerID: $sCallerID
-MaxRetries: $iRetries
-RetryTime: 60
-WaitTime: 30
-Application: Festival
-Data: {$this->_reminder_tts}
-Set: TTS={$this->_reminder_tts}
-CONTENIDO_ARCHIVO_AUDIO;
-
+            $sAplicacion = "Application: Festival\nData: $tts\nSet: TTS=$tts\n";
         }
+        $sContenido = "Channel: Local/$callnum@from-internal\n".
+            "CallerID: $sCallerID\n".
+            "MaxRetries: ".(int)$iRetries."\n".
+            "RetryTime: 60\n".
+            "WaitTime: 30\n".
+            $sAplicacion;
 
-        $sNombreTemp = tempnam('/tmp', 'callfile_');
-        $r = file_put_contents($sNombreTemp, $sContenido);
-        if ($r === FALSE) {
+        /* The call file is written next to the spool (same filesystem), its
+         * mtime set to the call time, then renamed into the outgoing
+         * directory: rename() keeps the mtime and Asterisk never sees a
+         * partially written file. */
+        $sTmpDir = dirname($this->_calldir).'/tmp';
+        if (!is_dir($sTmpDir)) @mkdir($sTmpDir, 0750);
+        $sNombreTemp = is_dir($sTmpDir) ? tempnam($sTmpDir, 'callfile_') : FALSE;
+        if ($sNombreTemp === FALSE || file_put_contents($sNombreTemp, $sContenido) === FALSE) {
+            if ($sNombreTemp !== FALSE) @unlink($sNombreTemp);
             throw new FailedEventUpdateException(_tr('Unable to create callfile for event in calendar'));
         }
+        chmod($sNombreTemp, 0640);
         touch($sNombreTemp, $iCallTimestamp, $iCallTimestamp);
 
-        // La función rename() de PHP no preserva atime o mtime. Grrrr...
-        $sRutaArchivo = $this->_calldir."/event_{$this->_id}_{$idx}.call";
-        system("mv $sNombreTemp $sRutaArchivo");
+        $sRutaArchivo = $this->_calldir.'/event_'.(int)$this->_id.'_'.(int)$idx.'.call';
+        if (!rename($sNombreTemp, $sRutaArchivo)) {
+            @unlink($sNombreTemp);
+            throw new FailedEventUpdateException(_tr('Unable to create callfile for event in calendar'));
+        }
     }
 
     // Ejecutar el envío del correo de notificación del evento. El valor de
@@ -643,26 +668,17 @@ CONTENIDO_ARCHIVO_AUDIO;
         );
         if (count($this->_notify_emails) <= 0) return;
 
-        require_once 'PHPMailer/class.phpmailer.php';
-
         $sNombreUsuario = $this->_leerNombreUsuario();
-        $sHostname = trim(file_get_contents("/proc/sys/kernel/hostname")); // TODO: mejorar petición de nombre de host
+        $sHostname = gethostname();
+        if (!is_string($sHostname) || !preg_match('/^[A-Za-z0-9.-]+$/D', $sHostname)) $sHostname = 'localhost';
         $sRemitente = 'noreply@'.$sHostname;
         $sTema = _tr($map_tipoEvento[$sMailEvento]);
         $sContenidoCorreo = $this->_generarContenidoCorreoEvento($sTema, $sMailEvento, $sNombreUsuario);
         $sContenidoIcal = $this->_generarContenidoIcal();
 
-        $oMail = new PHPMailer();
-        $oMail->CharSet = 'UTF-8';
-        $oMail->Host = 'localhost';
-        $oMail->Body = $sContenidoCorreo;
-        $oMail->IsHTML(true); // Correo HTML
-        $oMail->WordWrap = 50;
-        $oMail->From = $sRemitente;
-        $oMail->FromName = $sNombreUsuario;
+        $oMail = new AgendaMailer();
         // Depende de carga de idiomas hecha por _generarContenidoCorreoEvento()
-        $oMail->Subject = _tr($sTema).': '.$this->title;
-        $oMail->AddStringAttachment($sContenidoIcal, 'icalout.ics', 'base64', 'text/calendar');
+        $sAsunto = _tr($sTema).': '.$this->title;
         foreach ($this->_notify_emails as $sDireccionEmail) {
             $sNombre = '';
             $sEmail = $sDireccionEmail;
@@ -671,11 +687,10 @@ CONTENIDO_ARCHIVO_AUDIO;
                 $sNombre = $regs[1];
                 $sEmail = $regs[2];
             }
-            if ($oMail->ValidateAddress($sEmail)) {
-                $oMail->ClearAddresses();
-                $oMail->AddAddress($sEmail, $sNombre);
-                $oMail->Send();
-            }
+            // invalid addresses are skipped, as before
+            $oMail->send($sRemitente, $sNombreUsuario, $sEmail, $sNombre, $sAsunto,
+                $sContenidoCorreo, array(array(
+                    'name' => 'icalout.ics', 'type' => 'text/calendar', 'content' => $sContenidoIcal)));
         }
     }
 
@@ -687,7 +702,7 @@ CONTENIDO_ARCHIVO_AUDIO;
         $pDB_acl = new paloDB($arrConf['issabel_dsn']['acl']);
         $pACL = new paloACL($pDB_acl);
         $tuplaUser = $pACL->getUsers($this->_userid);
-        if (count($tuplaUser) < 1)
+        if (!is_array($tuplaUser) || count($tuplaUser) < 1)
             throw new FailedEventUpdateException(_tr('Invalid user'));
         return $tuplaUser[0][1];
     }

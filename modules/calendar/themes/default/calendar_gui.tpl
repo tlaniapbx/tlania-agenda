@@ -10,7 +10,7 @@
 	    <div id="calendar_ical_links" class="ui-widget ui-widget-content ui-helper-clearfix ui-corner-all">
             <div class="ui-datepicker-header ui-widget-header ui-helper-clearfix ui-corner-all title_size">{$LBL_EXPORT_CALENDAR}</div>
             <div class="content_ical">
-                <a href="/rest.php/{$module_name}/CalendarEvent?format=ical">
+                <a href="/rest.php/{$module_name|escape:"url"}/CalendarEvent?format=ical">
                     <span><i class="fa fa-download"></i>&nbsp;{$LBL_LINK_ICAL}</span>
                 </a>
             </div>
@@ -24,7 +24,9 @@
 <input type="hidden" name="server_year" value="{$SERVER_YEAR}" />
 <input type="hidden" name="server_month" value="{$SERVER_MONTH}" />
 {* El siguiente campo de formulario sólo se asigna al pedir action=display *}
-<input type="hidden" name="event_id" value="{$EVENT_ID}" />
+<input type="hidden" name="event_id" value="{$EVENT_ID|escape:"html"}" />
+{* Session token (CSRF): sent with every event change and the TTS test call *}
+<input type="hidden" name="agenda_csrf" value="{$CSRF_TOKEN|escape:"html"}" />
 </form>
 
 <div id="calendar_eventdialog" style="display: none;">

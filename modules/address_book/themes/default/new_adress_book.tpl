@@ -1,5 +1,5 @@
-<input type='hidden' name='id' value='{$ID}' />
-<input type='hidden' name='type' value='{$TYPE}' />
+<input type='hidden' name='id' value='{$ID|escape:"html"}' />
+<input type='hidden' name='type' value='{$TYPE|escape:"html"}' />
 
 <table width="99%" border="0" cellspacing="0" cellpadding="0" align="center">
     <tr>
@@ -32,7 +32,7 @@
                     <td width="310px" align="center" valign="top">
 <br/>
             {if $ShowImg}
-                        <img style='border-radius: 50%;' alt="image" src="index.php?menu={$MODULE_NAME}&action=getImage&type={$TYPE}&idPhoto={$idPhoto}&thumbnail=no&rawmode=yes"/>
+                        <img style='border-radius: 50%;' alt="image" src="index.php?menu={$MODULE_NAME}&action=getImage&type={$TYPE|escape:"url"}&amp;idPhoto={$idPhoto|escape:"url"}&amp;thumbnail=no&rawmode=yes"/>
             {else}
                         <img style='border-radius: 50%;' alt="image" src="modules/{$MODULE_NAME}/images/Icon-user.png"/>
             {/if}

@@ -30,6 +30,19 @@ $documentRoot = $_SERVER["DOCUMENT_ROOT"];
 require_once "$documentRoot/libs/REST_Resource.class.php";
 require_once "$documentRoot/libs/paloSantoJSON.class.php";
 require_once "$documentRoot/modules/address_book/libs/core.class.php";
+require_once "$documentRoot/modules/address_book/libs/agendaSecurity.lib.php";
+
+/* 403 response when a session-authenticated (browser) request that changes
+ * data lacks the X-CSRF-Token header, NULL otherwise. */
+function contactListCsrfRefusal()
+{
+    if (agendaRestCsrfValid()) return NULL;
+    header('HTTP/1.1 403 Forbidden');
+    $json = new paloSantoJSON();
+    $json->set_status("ERROR");
+    $json->set_error('Invalid or missing CSRF token');
+    return $json->createJSON();
+}
 /*
  * Para esta implementación de REST, se tienen los siguientes URI
  * 
@@ -177,6 +190,8 @@ class ExternalContactList extends ContactListResource
     
     function HTTP_POST()
     {
+        $refusal = contactListCsrfRefusal();
+        if (!is_null($refusal)) return $refusal;
         $json = new paloSantoJSON();
     	if (!isset($_SERVER['CONTENT_TYPE']) || $_SERVER['CONTENT_TYPE'] != 'application/x-www-form-urlencoded') {
             header('HTTP/1.1 415 Unsupported Media Type');
@@ -284,6 +299,8 @@ class ExternalContact extends Contact
     
     function HTTP_PUT()
     {
+        $refusal = contactListCsrfRefusal();
+        if (!is_null($refusal)) return $refusal;
         $json = new paloSantoJSON();
         if (!isset($_SERVER['CONTENT_TYPE']) || $_SERVER['CONTENT_TYPE'] != 'application/x-www-form-urlencoded') {
             header('HTTP/1.1 415 Unsupported Media Type');
@@ -334,6 +351,8 @@ class ExternalContact extends Contact
     
     function HTTP_DELETE()
     {
+        $refusal = contactListCsrfRefusal();
+        if (!is_null($refusal)) return $refusal;
         $json = new paloSantoJSON();
         $pCore_AddressBook = new core_AddressBook();
     	$result = $pCore_AddressBook->delAddressBookContact($this->_idNumero);

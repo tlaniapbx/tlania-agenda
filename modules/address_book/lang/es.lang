@@ -91,5 +91,8 @@ $arrLangModule=array(
 "Address IM (XMPP, Openfire)" => "Dirección IM (XMPP, Openfire)",
 "Manager" => "Responsable",
 "Current position" => "Cargo",
+"Invalid phone number" => "Número telefónico inválido",
+"Invalid device" => "Dispositivo inválido",
+"Invalid or expired form, please reload the page and try again" => "Formulario inválido o expirado, recargue la página e intente de nuevo",
 );
 ?>
