@@ -19,6 +19,19 @@
  * Header values never contain CR/LF: addresses with them are refused, free
  * text is folded to one line and RFC 2047 encoded.
  */
+/**
+ * Sender address for calendar notifications. FILTER_VALIDATE_EMAIL (used
+ * by AgendaMailer) rejects domains without a dot, so a single-label host
+ * name such as "issabel" or "localhost" gets ".localdomain".
+ */
+function calendarMailSender($sHostname)
+{
+    if (!is_string($sHostname) || !preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/D', $sHostname))
+        $sHostname = 'localhost';
+    if (strpos($sHostname, '.') === FALSE) $sHostname .= '.localdomain';
+    return 'noreply@'.strtolower($sHostname);
+}
+
 class AgendaMailer
 {
     /** Command started with proc_open(); the message goes to its stdin. */

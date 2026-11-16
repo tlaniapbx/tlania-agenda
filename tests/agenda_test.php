@@ -486,9 +486,28 @@ section('reminder policy', function () use ($scratch) {
     check('preview: hostile number refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
     $msg = previewTTS('101', "hi\r\nAction: Command", $db);
     check('preview: text with line breaks refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
+    // AMI splits Variable headers and application data on commas: TTS text
+    // must never become extra variables or dialplan function writes
+    check('preview: Festival data has no argument separators',
+        function_exists('calendarTtsAppData') && calendarTtsAppData('Festival', 'hi,CALLERID(num)=5551234|x') === 'hi CALLERID(num)=5551234 x');
+    check('preview: picotts data keeps the text quoted without commas',
+        function_exists('calendarTtsAppData') && calendarTtsAppData('AGI', 'hi,there', 'en-US') === 'picotts.agi,"hi there",en-US');
+    $src = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
+    check('preview: no Variable header built from the TTS text', strpos($src, '"TTS=$tts"') === FALSE);
 });
 
 /* --------------------------------------------------------------- call files */
+
+section('mail sender', function () {
+    check('mail: sender for a single-label hostname is valid',
+        function_exists('calendarMailSender') && filter_var(calendarMailSender('issabel'), FILTER_VALIDATE_EMAIL) !== FALSE);
+    check('mail: sender for localhost is valid',
+        function_exists('calendarMailSender') && filter_var(calendarMailSender('localhost'), FILTER_VALIDATE_EMAIL) !== FALSE);
+    check('mail: sender keeps a dotted hostname',
+        function_exists('calendarMailSender') && calendarMailSender('pbx.example.com') === 'noreply@pbx.example.com');
+    check('mail: hostile hostname replaced',
+        function_exists('calendarMailSender') && calendarMailSender("a\r\nBcc: x") === 'noreply@localhost.localdomain');
+});
 
 section('call files', function () use ($scratch) {
     $db = new FakeDB();

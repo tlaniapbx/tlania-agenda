@@ -619,8 +619,9 @@ SQL_UPDATE_EVENT;
 
         $plang = isset($picolang[$lang])?$picolang[$lang]:'en-EN';
 
-        // Text to speech argument: no quotes, backslashes or line breaks
-        $tts = trim(preg_replace('/[\x00-\x1F\x7F"\\\\]+/', ' ', (string)$this->_reminder_tts));
+        // Text to speech argument: no quotes, backslashes, line breaks or
+        // application argument separators (commas, pipes)
+        $tts = trim(preg_replace('/[\x00-\x1F\x7F"\\\\,|]+/', ' ', (string)$this->_reminder_tts));
         $callnum = $this->_reminder_callnum;
         $sCallerID = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $sCallerID);
 
@@ -669,9 +670,7 @@ SQL_UPDATE_EVENT;
         if (count($this->_notify_emails) <= 0) return;
 
         $sNombreUsuario = $this->_leerNombreUsuario();
-        $sHostname = gethostname();
-        if (!is_string($sHostname) || !preg_match('/^[A-Za-z0-9.-]+$/D', $sHostname)) $sHostname = 'localhost';
-        $sRemitente = 'noreply@'.$sHostname;
+        $sRemitente = calendarMailSender(gethostname());
         $sTema = _tr($map_tipoEvento[$sMailEvento]);
         $sContenidoCorreo = $this->_generarContenidoCorreoEvento($sTema, $sMailEvento, $sNombreUsuario);
         $sContenidoIcal = $this->_generarContenidoIcal();

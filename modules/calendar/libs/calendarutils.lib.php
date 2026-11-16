@@ -28,6 +28,18 @@ require_once dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php';
  * on success or an error message. $pDBAsterisk (paloDB on the asterisk
  * database) is used to refuse anything but an extension of the devices table.
  */
+/**
+ * Application data for the TTS preview. Asterisk splits application
+ * arguments (and AMI Variable headers) on commas, so the text loses its
+ * argument separators; picotts gets it quoted.
+ */
+function calendarTtsAppData($app, $tts, $lang = '')
+{
+    $tts = trim(preg_replace('/\s+/', ' ', str_replace(array(',', '|', '"', '\\'), ' ', (string)$tts)));
+    if ($app == 'AGI') return "picotts.agi,\"$tts\",".$lang;
+    return $tts;
+}
+
 function previewTTS($call_to, $tts, $pDBAsterisk)
 {
     // Número a llamar sólo puede ser una extensión interna
@@ -46,10 +58,10 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     // Text to speech engine: picotts.agi when installed, else festival
     if (file_exists('/var/lib/asterisk/agi-bin/picotts.agi')) {
         $app = 'AGI';
-        $data = "picotts.agi,\"$tts\",".calendarPicoLanguage();
+        $data = calendarTtsAppData('AGI', $tts, calendarPicoLanguage());
     } elseif (isFestivalActive()) {
         $app = 'Festival';
-        $data = $tts;
+        $data = calendarTtsAppData('Festival', $tts);
     } else {
         return _tr('Text to speech is not available (install picotts or festival)');
     }
@@ -71,7 +83,6 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
         'Application'   =>  $app,
         'Data'          =>  $data,
         'CallerID'      =>  agendaAmiText($cidname)." <$call_to>",
-        'Variable'      =>  "TTS=$tts",
         'Async'         =>  'true',
     ));
     $astman->disconnect();
