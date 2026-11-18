@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 5
+Release: 6
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -31,9 +31,9 @@ Recommends: php-mbstring
 Recommends: php-curl
 # notification mails go through /usr/sbin/sendmail -t -i (no PHPMailer)
 Recommends: postfix
-# Reminder text to speech: picotts.agi when present, else festival (not
-# packaged for EL10; the reminder call still rings without it)
-Recommends: festival
+# Reminder text to speech: picotts.agi when present, else flite (EPEL 10)
+# through issabel-tts.agi of issabelPBX, else festival (not shipped in EL10)
+Recommends: flite
 
 Obsoletes: elastix-agenda
 
@@ -102,6 +102,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-6
+- Reminder text to speech uses flite through issabel-tts.agi when picotts is
+  missing (festival is not shipped in EL10); Recommends: flite.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-5
 - Drop imagedestroy() calls (deprecated on PHP 8.5, no-op since PHP 8.0);
   accept top-level domains longer than four letters in reminder emails.

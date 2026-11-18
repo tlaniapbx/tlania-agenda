@@ -33,10 +33,16 @@ require_once dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php';
  * arguments (and AMI Variable headers) on commas, so the text loses its
  * argument separators; picotts gets it quoted.
  */
+define('CALENDAR_FLITE', '/usr/bin/flite');
+define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/issabel-tts.agi');
+
 function calendarTtsAppData($app, $tts, $lang = '')
 {
     $tts = trim(preg_replace('/\s+/', ' ', str_replace(array(',', '|', '"', '\\'), ' ', (string)$tts)));
     if ($app == 'AGI') return "picotts.agi,\"$tts\",".$lang;
+    // issabel-tts.agi (issabelPBX tts module) generates and plays the audio;
+    // its 3rd argument is the base64 engine command
+    if ($app == 'FLITE') return "issabel-tts.agi,\"$tts\",flite,".base64_encode(CALENDAR_FLITE).',';
     return $tts;
 }
 
@@ -55,15 +61,19 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     $tts = trim(str_replace(array('"', '\\'), ' ', $tts));
     if ($tts === '') return _tr('error_recording');
 
-    // Text to speech engine: picotts.agi when installed, else festival
+    // Text to speech engine: picotts.agi when installed, else flite through
+    // issabel-tts.agi (festival is not shipped in EL10), else festival
     if (file_exists('/var/lib/asterisk/agi-bin/picotts.agi')) {
         $app = 'AGI';
         $data = calendarTtsAppData('AGI', $tts, calendarPicoLanguage());
+    } elseif (is_executable(CALENDAR_FLITE) && file_exists(CALENDAR_TTS_AGI)) {
+        $app = 'AGI';
+        $data = calendarTtsAppData('FLITE', $tts);
     } elseif (isFestivalActive()) {
         $app = 'Festival';
         $data = calendarTtsAppData('Festival', $tts);
     } else {
-        return _tr('Text to speech is not available (install picotts or festival)');
+        return _tr('Text to speech is not available (install picotts, flite or festival)');
     }
 
     $astman = agendaAmiConnect();

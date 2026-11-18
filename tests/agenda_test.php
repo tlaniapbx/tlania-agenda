@@ -492,6 +492,13 @@ section('reminder policy', function () use ($scratch) {
         function_exists('calendarTtsAppData') && calendarTtsAppData('Festival', 'hi,CALLERID(num)=5551234|x') === 'hi CALLERID(num)=5551234 x');
     check('preview: picotts data keeps the text quoted without commas',
         function_exists('calendarTtsAppData') && calendarTtsAppData('AGI', 'hi,there', 'en-US') === 'picotts.agi,"hi there",en-US');
+    check('preview: flite data runs issabel-tts.agi with the flite engine (EL10 has no festival)',
+        function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'issabel-tts.agi,"hi there x",flite,'.base64_encode('/usr/bin/flite').',');
+    $cu = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
+    check('preview: flite is tried before festival and the error message names it',
+        strpos($cu, "calendarTtsAppData('FLITE'") !== false
+        && strpos($cu, "calendarTtsAppData('FLITE'") < strpos($cu, 'isFestivalActive()) {')
+        && strpos($cu, 'install picotts, flite or festival') !== false);
     $src = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     check('preview: no Variable header built from the TTS text', strpos($src, '"TTS=$tts"') === FALSE);
 });
