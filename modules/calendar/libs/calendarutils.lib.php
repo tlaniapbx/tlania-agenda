@@ -105,7 +105,9 @@ function searchCalendarContacts($search, $issabeluser)
     $response = array();
 
     // Obtener ID de ACL del usuario, dado el nombre de usuario
-    $pACL = new paloACL(new paloDB($arrConf['issabel_dsn']['acl']));
+    // paloACL takes its DB by reference: pass a variable (PHP 8 notice)
+    $pDBACL = new paloDB($arrConf['issabel_dsn']['acl']);
+    $pACL = new paloACL($pDBACL);
     $id_user = $pACL->getIdUser($issabeluser);
 
     // Buscar coincidencias de la búsqueda

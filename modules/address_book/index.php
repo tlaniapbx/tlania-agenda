@@ -1366,7 +1366,9 @@ function redimensionarImagen($ruta1,$ruta2,$ancho,$alto)
     $anchoTmp = imagesx($img);
     $altoTmp = imagesy($img);
     if(($ancho > $anchoTmp || $alto > $altoTmp)){
-        return true;
+        // Smaller than the target: not enlarged, but the copy (thumbnail)
+        // must still exist for the caller
+        return ($ruta1 === $ruta2) || copy($ruta1, $ruta2);
     }
 
     # Se calculan las nuevas dimensiones de la imagen

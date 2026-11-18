@@ -194,10 +194,8 @@ a array with the field "total" containing the total of records.
     {
         $params = array($id, $id_user);
         $query = "DELETE FROM contact WHERE id=? and iduser=?";
-        $result = $this->_DB->genQuery($query, $params);
-        if($result[0] > 0)
-            return true;
-        else return false;
+        // genQuery() returns a bool (PHP 8 warns on an offset of TRUE)
+        return ($this->_DB->genQuery($query, $params) !== FALSE);
     }
 
     /**
