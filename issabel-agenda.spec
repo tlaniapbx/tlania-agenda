@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 7
+Release: 8
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -12,11 +12,11 @@ BuildArch: noarch
 # %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess
 Requires(pre): coreutils
 Requires(pre): rpm
-Requires(post): issabel-framework >= 5.0.0-6
-Requires(preun): issabel-framework >= 5.0.0-6
+Requires(post): issabel-framework >= 5.0.0-11
+Requires(preun): issabel-framework >= 5.0.0-11
 # obtenerClaveAMIAdmin(), generarDSNSistema() with encoded credentials,
 # SameSite session cookie, Smarty 5, PHP 8.5 framework
-Requires: issabel-framework >= 5.0.0-6
+Requires: issabel-framework >= 5.0.0-11
 # AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
 Requires: issabelPBX >= 2.12.0
 # address_book.db and calendar.db in SQLite (paloDB over PDO)
@@ -102,6 +102,12 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
+- jQuery 3: calendar works with jQuery 3.7.1 and jQuery UI 1.14
+  (FullCalendar 1.6.4 and bootstrap-datetimepicker patched for removed APIs,
+  reminder checkboxes use checkboxradio, JSON.parse instead of $.parseJSON).
+- Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
 - address_book REST: session-less browser requests that are cross-site or
   same-site (Sec-Fetch-Site), or carry a foreign Origin, are refused (CSRF

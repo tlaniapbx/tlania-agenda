@@ -94,7 +94,7 @@ $(document).ready(function() {
     });
 
     // Botón de nuevo evento
-    $("#calendar_newevent").click(function() {
+    $("#calendar_newevent").on('click', function() {
         clearEventDialog();
         $('#calendar_eventdialog').dialog({
             title: arrLang_main['LBL_NEW_EVENT'],
@@ -111,7 +111,7 @@ $(document).ready(function() {
                             })
                             .fail(function(result) {
                                 // TODO: i18n
-                                result = $.parseJSON(result.responseText);
+                                result = JSON.parse(result.responseText);
                                 alert('Failed to create new event: ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
@@ -159,7 +159,7 @@ $(document).ready(function() {
             }).fail(function(result) {
                 revertFunc();
                 // TODO: i18n
-                result = $.parseJSON(result.responseText);
+                result = JSON.parse(result.responseText);
                 alert('Failed to update event start: ' + result.error.fm + ' - ' + result.error.fd);
             });
         },
@@ -174,7 +174,7 @@ $(document).ready(function() {
                 //console.debug(response);
             }).fail(function(result) {
                 revertFunc();
-                result = $.parseJSON(result.responseText);
+                result = JSON.parse(result.responseText);
                 alert('Failed to update event duration: ' + result.error.fm + ' - ' + result.error.fd);
             });
         },
@@ -196,18 +196,19 @@ $(document).ready(function() {
         height: 500,
         modal: true
     });
-    $('#CheckBoxRemi').button();
-    $('#CheckBoxNoti').button();
+    // jQuery UI 1.12+: toggle-button look for checkboxes is checkboxradio
+    $('#CheckBoxRemi').checkboxradio({icon: false});
+    $('#CheckBoxNoti').checkboxradio({icon: false});
 
     // Mostrar u ocultar recordatorio y correos según sea necesario
-    $('#CheckBoxRemi').click(function() {
+    $('#CheckBoxRemi').on('click', function() {
         if ($('#CheckBoxRemi').is(':checked')) {
             $('.remin').show();
         } else {
             $('.remin').hide();
         }
     });
-    $('#CheckBoxNoti').click(function() {
+    $('#CheckBoxNoti').on('click', function() {
         if ($('#CheckBoxNoti').is(':checked')) {
             $('.notif').show();
         } else {
@@ -223,11 +224,10 @@ $(document).ready(function() {
 
     // Cuenta de caracteres disponibles para TTS
     $(':input[name="tts"]')
-        .change(updateTTSCharCount)
-        .keyup(updateTTSCharCount);
+        .on('change keyup', updateTTSCharCount);
 
     // Llamada de prueba con texto TTS
-    $('#listenTTS').click(function() {
+    $('#listenTTS').on('click', function() {
         var call_to = $(':input[name="call_to"]').val();
         var tts = $(':input[name="tts"]').val();
         if (tts == '') {
@@ -256,7 +256,7 @@ $(document).ready(function() {
     // Se prepara autocompletado con fuente de contactos remotos en not. correo
     $("#tags")
     // don't navigate away from the field on tab when selecting an item
-    .bind('keydown', function(event) {
+    .on('keydown', function(event) {
         if (event.keyCode === $.ui.keyCode.TAB &&
             $(this).data( "autocomplete" ).menu.active ) {
             event.preventDefault();
@@ -303,7 +303,7 @@ $(document).ready(function() {
     });
 
     // Popup de búsqueda de número de teléfono
-    $('#add_phone a').click(function() {
+    $('#add_phone a').on('click', function() {
         var ancho = 600;
         var alto = 400;
         var winiz = (screen.width-ancho)/2;
@@ -318,7 +318,7 @@ $(document).ready(function() {
     });
 
     // Esta clase sólo existe dentro del popup de contactos telefónicos
-    $('.selected_contact_phone').click(function() {
+    $('.selected_contact_phone').on('click', function() {
         $(opener.document).find('#call_to').val($(this).text());
         window.close();
     });
@@ -350,7 +350,7 @@ function openEventDialog(url)
                             })
                             .fail(function(result) {
                                 // TODO: i18n
-                                result = $.parseJSON(result.responseText);
+                                result = JSON.parse(result.responseText);
                                 alert('Failed to update event: ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
@@ -373,7 +373,7 @@ function openEventDialog(url)
                             })
                             .fail(function(result) {
                                 // TODO: i18n
-                                result = $.parseJSON(result.responseText);
+                                result = JSON.parse(result.responseText);
                                 alert('Failed to remove event: ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
@@ -387,7 +387,7 @@ function openEventDialog(url)
         }).dialog('open');
     }).fail(function (result) {
         // TODO: i18n
-        result = $.parseJSON(result.responseText);
+        result = JSON.parse(result.responseText);
         alert('Failed to fetch event: ' + result.error);
     });
 }
@@ -405,12 +405,12 @@ function clearEventDialog()
     // Campos de llamada de recordatorio
     $(':input[name="ReminderTime"]').val('10');
     $(':input[name="call_to"]').val('');
-    $(':input[name="tts"]').val('').change();
-    $('#CheckBoxRemi').prop('checked', false).button('refresh');
+    $(':input[name="tts"]').val('').trigger('change');
+    $('#CheckBoxRemi').prop('checked', false).checkboxradio('refresh');
     $('.remin').hide();
 
     // Campos de notificaciones
-    $('#CheckBoxNoti').prop('checked', false).button('refresh');
+    $('#CheckBoxNoti').prop('checked', false).checkboxradio('refresh');
     $('#tags').val('');
     $('.notif').hide();
     $('#grilla tbody').empty();
@@ -433,15 +433,15 @@ function fillEventDialog(eventdata)
     // Campos de llamada de recordatorio
     if (eventdata.reminder_timer != null) $(':input[name="ReminderTime"]').val(eventdata.reminder_timer);
     if (eventdata.call_to != null) $(':input[name="call_to"]').val(eventdata.call_to);
-    if (eventdata.recording != null) $(':input[name="tts"]').val(eventdata.recording).change();
+    if (eventdata.recording != null) $(':input[name="tts"]').val(eventdata.recording).trigger('change');
     if (eventdata.asterisk_call) {
-        $('#CheckBoxRemi').prop('checked', true).button('refresh');
+        $('#CheckBoxRemi').prop('checked', true).checkboxradio('refresh');
         $('.remin').show();
     }
 
     // Campos de notificaciones
     if (eventdata.emails_notification.length > 0) {
-        $('#CheckBoxNoti').prop('checked', true).button('refresh');
+        $('#CheckBoxNoti').prop('checked', true).checkboxradio('refresh');
         $('.notif').show();
         $('#grilla').show();
 

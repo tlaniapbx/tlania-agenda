@@ -1,5 +1,7 @@
 /*!
  * FullCalendar v1.6.4
+ * Issabel patch for jQuery 3: .bind/.unbind/.hover and event shorthands ->
+ * .on/.off, $.isArray/$.isFunction -> native checks (no behavior change).
  * Docs & License: http://arshaw.com/fullcalendar/
  * (c) 2013 Adam Shaw
  */
@@ -128,7 +130,7 @@ $.fn.fullCalendar = function(options) {
 		var res;
 		this.each(function() {
 			var calendar = $.data(this, 'fullCalendar');
-			if (calendar && $.isFunction(calendar[options])) {
+			if (calendar && (typeof (calendar[options]) === 'function')) {
 				var r = calendar[options].apply(calendar, args);
 				if (res === undefined) {
 					res = r;
@@ -282,7 +284,7 @@ function Calendar(element, options, eventSources) {
 		changeView(options.defaultView);
 
 		if (options.handleWindowResize) {
-			$(window).resize(windowResize);
+			$(window).on('resize', windowResize);
 		}
 
 		// needed for IE in a 0x0 iframe, b/c when it is resized, never triggers a windowResize
@@ -310,7 +312,7 @@ function Calendar(element, options, eventSources) {
 			currentView.triggerEventDestroy();
 		}
 
-		$(window).unbind('resize', windowResize);
+		$(window).off('resize', windowResize);
 
 		header.destroy();
 		content.remove();
@@ -698,18 +700,18 @@ function Calendar(element, options, eventSources) {
 	
 	if (options.droppable) {
 		$(document)
-			.bind('dragstart', function(ev, ui) {
+			.on('dragstart', function(ev, ui) {
 				var _e = ev.target;
 				var e = $(_e);
 				if (!e.parents('.fc').length) { // not already inside a calendar
 					var accept = options.dropAccept;
-					if ($.isFunction(accept) ? accept.call(_e, e) : e.is(accept)) {
+					if ((typeof (accept) === 'function') ? accept.call(_e, e) : e.is(accept)) {
 						_dragElement = _e;
 						currentView.dragStart(_dragElement, ev, ui);
 					}
 				}
 			})
-			.bind('dragstop', function(ev, ui) {
+			.on('dragstop', function(ev, ui) {
 				if (_dragElement) {
 					currentView.dragStop(_dragElement, ev, ui);
 					_dragElement = null;
@@ -803,27 +805,27 @@ function Header(calendar, options) {
 										) +
 								"</span>"
 								)
-								.click(function() {
+								.on('click', function() {
 									if (!button.hasClass(tm + '-state-disabled')) {
 										buttonClick();
 									}
 								})
-								.mousedown(function() {
+								.on('mousedown', function() {
 									button
 										.not('.' + tm + '-state-active')
 										.not('.' + tm + '-state-disabled')
 										.addClass(tm + '-state-down');
 								})
-								.mouseup(function() {
+								.on('mouseup', function() {
 									button.removeClass(tm + '-state-down');
 								})
-								.hover(
+								.on('mouseenter',
 									function() {
 										button
 											.not('.' + tm + '-state-active')
 											.not('.' + tm + '-state-disabled')
 											.addClass(tm + '-state-hover');
-									},
+									}).on('mouseleave',
 									function() {
 										button
 											.removeClass(tm + '-state-hover')
@@ -1000,14 +1002,14 @@ function EventManager(options, _sources) {
 		}
 		var events = source.events;
 		if (events) {
-			if ($.isFunction(events)) {
+			if ((typeof (events) === 'function')) {
 				pushLoading();
 				events(cloneDate(rangeStart), cloneDate(rangeEnd), function(events) {
 					callback(events);
 					popLoading();
 				});
 			}
-			else if ($.isArray(events)) {
+			else if (Array.isArray(events)) {
 				callback(events);
 			}
 			else {
@@ -1022,7 +1024,7 @@ function EventManager(options, _sources) {
 
 				// retrieve any outbound GET/POST $.ajax data from the options
 				var customData;
-				if ($.isFunction(source.data)) {
+				if ((typeof (source.data) === 'function')) {
 					// supplied as a function that returns a key/value object
 					customData = source.data();
 				}
@@ -1050,7 +1052,7 @@ function EventManager(options, _sources) {
 					success: function(events) {
 						events = events || [];
 						var res = applyAll(success, this, arguments);
-						if ($.isArray(res)) {
+						if (Array.isArray(res)) {
 							events = res;
 						}
 						callback(events);
@@ -1086,7 +1088,7 @@ function EventManager(options, _sources) {
 	
 	
 	function _addEventSource(source) {
-		if ($.isFunction(source) || $.isArray(source)) {
+		if ((typeof (source) === 'function') || Array.isArray(source)) {
 			source = { events: source };
 		}
 		else if (typeof source == 'string') {
@@ -1172,12 +1174,12 @@ function EventManager(options, _sources) {
 			cache = [];
 			// clear all array sources
 			for (var i=0; i<sources.length; i++) {
-				if ($.isArray(sources[i].events)) {
+				if (Array.isArray(sources[i].events)) {
 					sources[i].events = [];
 				}
 			}
 		}else{
-			if (!$.isFunction(filter)) { // an event ID
+			if (!(typeof (filter) === 'function')) { // an event ID
 				var id = filter + '';
 				filter = function(e) {
 					return e._id == id;
@@ -1186,7 +1188,7 @@ function EventManager(options, _sources) {
 			cache = $.grep(cache, filter, true);
 			// remove events from array sources
 			for (var i=0; i<sources.length; i++) {
-				if ($.isArray(sources[i].events)) {
+				if (Array.isArray(sources[i].events)) {
 					sources[i].events = $.grep(sources[i].events, filter, true);
 				}
 			}
@@ -1196,7 +1198,7 @@ function EventManager(options, _sources) {
 	
 	
 	function clientEvents(filter) {
-		if ($.isFunction(filter)) {
+		if ((typeof (filter) === 'function')) {
 			return $.grep(cache, filter);
 		}
 		else if (filter) { // an event ID
@@ -1705,7 +1707,7 @@ function _exclEndDay(end, allDay) {
 
 
 function lazySegBind(container, segs, bindHandlers) {
-	container.unbind('mouseover').mouseover(function(ev) {
+	container.off('mouseover').on('mouseover', function(ev) {
 		var parent=ev.target, e,
 			i, seg;
 		while (parent != this) {
@@ -1847,7 +1849,7 @@ function disableTextSelection(element) {
 	element
 		.attr('unselectable', 'on')
 		.css('MozUserSelect', 'none')
-		.bind('selectstart.ui', function() { return false; });
+		.on('selectstart.ui', function() { return false; });
 }
 
 
@@ -1856,7 +1858,7 @@ function enableTextSelection(element) {
 	element
 		.attr('unselectable', 'off')
 		.css('MozUserSelect', '')
-		.unbind('selectstart.ui');
+		.off('selectstart.ui');
 }
 */
 
@@ -1946,7 +1948,7 @@ function getSkinCss(event, opt) {
 
 
 function applyAll(functions, thisObj, args) {
-	if ($.isFunction(functions)) {
+	if ((typeof (functions) === 'function')) {
 		functions = [ functions ];
 	}
 	if (functions) {
@@ -2479,8 +2481,8 @@ function BasicView(element, calendar, viewName) {
 	
 	
 	function dayBind(days) {
-		days.click(dayClick)
-			.mousedown(daySelectionMousedown);
+		days.on('click', dayClick)
+			.on('mousedown', daySelectionMousedown);
 	}
 	
 	
@@ -3310,14 +3312,14 @@ function AgendaView(element, calendar, viewName) {
 	
 
 	function dayBind(cells) {
-		cells.click(slotClick)
-			.mousedown(daySelectionMousedown);
+		cells.on('click', slotClick)
+			.on('mousedown', daySelectionMousedown);
 	}
 
 
 	function slotBind(cells) {
-		cells.click(slotClick)
-			.mousedown(slotSelectionMousedown);
+		cells.on('click', slotClick)
+			.on('mousedown', slotSelectionMousedown);
 	}
 	
 	
@@ -3557,7 +3559,7 @@ function AgendaView(element, calendar, viewName) {
 					rect.height = bottom - top;
 					rect.left += 2;
 					rect.width -= 5;
-					if ($.isFunction(helperOption)) {
+					if ((typeof (helperOption) === 'function')) {
 						var helperRes = helperOption(startDate, endDate);
 						if (helperRes) {
 							rect.position = 'absolute';
@@ -4714,16 +4716,16 @@ function View(element, calendar, viewName) {
 	// attaches eventClick, eventMouseover, eventMouseout
 	function eventElementHandlers(event, eventElement) {
 		eventElement
-			.click(function(ev) {
+			.on('click', function(ev) {
 				if (!eventElement.hasClass('ui-draggable-dragging') &&
 					!eventElement.hasClass('ui-resizable-resizing')) {
 						return trigger('eventClick', this, event, ev);
 					}
 			})
-			.hover(
+			.on('mouseenter',
 				function(ev) {
 					trigger('eventMouseover', this, event, ev);
-				},
+				}).on('mouseleave',
 				function(ev) {
 					trigger('eventMouseout', this, event, ev);
 				}
@@ -5723,10 +5725,10 @@ function DayEventRenderer() {
 		// TODO: look into using jquery-ui mouse widget for this stuff
 		disableTextSelection(element); // prevent native <a> selection for IE
 		element
-			.mousedown(function(ev) { // prevent native <a> selection for others
+			.on('mousedown', function(ev) { // prevent native <a> selection for others
 				ev.preventDefault();
 			})
-			.click(function(ev) {
+			.on('click', function(ev) {
 				if (isResizing) {
 					ev.preventDefault(); // prevent link from being visited (only method that worked in IE6)
 					ev.stopImmediatePropagation(); // prevent fullcalendar eventClick handler from being called
@@ -5734,7 +5736,7 @@ function DayEventRenderer() {
 				}
 			});
 		
-		handle.mousedown(function(ev) {
+		handle.on('mousedown', function(ev) {
 			if (ev.which != 1) {
 				return; // needs to be left mouse button
 			}
@@ -5887,7 +5889,7 @@ function SelectionManager() {
 
 	// unselectAuto
 	if (opt('selectable') && opt('unselectAuto')) {
-		$(document).mousedown(function(ev) {
+		$(document).on('mousedown', function(ev) {
 			var ignore = opt('unselectCancel');
 			if (ignore) {
 				if ($(ev.target).parents(ignore).length) { // could be optimized to stop after first match
@@ -5989,7 +5991,7 @@ function OverlayManager() {
 	function clearOverlays() {
 		var e;
 		while (e = usedOverlays.shift()) {
-			unusedOverlays.push(e.hide().unbind());
+			unusedOverlays.push(e.hide().off());
 		}
 	}
 
@@ -6062,7 +6064,7 @@ function HoverListener(coordinateGrid) {
 		coordinateGrid.build();
 		mouse(ev);
 		bindType = _bindType || 'mousemove';
-		$(document).bind(bindType, mouse);
+		$(document).on(bindType, mouse);
 	};
 	
 	
@@ -6084,7 +6086,7 @@ function HoverListener(coordinateGrid) {
 	
 	
 	t.stop = function() {
-		$(document).unbind(bindType, mouse);
+		$(document).off(bindType, mouse);
 		return cell;
 	};
 	

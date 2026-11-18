@@ -31,8 +31,8 @@ refute "spec: festival is not a hard dependency" grep -Eq '^Requires(\([a-z,]+\)
 check "spec: flite recommended (festival is not in EL10)" grep -Eq '^Recommends:[[:space:]]*flite' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: requires issabel-framework >= 5.0.0-6" \
-    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-6' <<<"$BODY"
+check "spec: requires issabel-framework >= 5.0.0-11" \
+    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
 check "spec: %post requires issabel-framework (menumerge, dbprocess)" \
     grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
 check "spec: requires issabelPBX (AGI_AsteriskManager)" grep -Eq '^Requires:[[:space:]]*issabelPBX' <<<"$BODY"
@@ -53,7 +53,7 @@ check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumer
 check "spec: %post installs and updates the databases" grep -Eq 'issabel-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
 check "spec: release bumped with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-check "spec: Release 7" grep -Eq '^Release:[[:space:]]*7$' "$SPEC"
+check "spec: Release 8" grep -Eq '^Release:[[:space:]]*8$' "$SPEC"
 
 # --- spec: %files ---
 refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
