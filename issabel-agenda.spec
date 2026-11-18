@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 6
+Release: 7
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -102,6 +102,14 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
+- address_book REST: session-less browser requests that are cross-site or
+  same-site (Sec-Fetch-Site), or carry a foreign Origin, are refused (CSRF
+  with cached Basic credentials); internal entries cannot be updated
+  through updateContact; picture ids are unique within one second.
+- calendar mail: display names are RFC 2047 encoded-words (quoted ASCII
+  names were emitted as broken quoted-strings).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-6
 - Reminder text to speech uses flite through issabel-tts.agi when picotts is
   missing (festival is not shipped in EL10); Recommends: flite.

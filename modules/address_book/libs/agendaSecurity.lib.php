@@ -66,11 +66,31 @@ function agendaCsrfInput()
  * credentials. Only the session-authenticated (browser) requests can be forged
  * from another page, so those must carry the token; API clients using Basic
  * authentication have no session and are not affected.
+ *
+ * A browser that has cached Basic credentials sends them on a forged request
+ * too, without any session. Such a request is refused when the browser says it
+ * comes from another site: Sec-Fetch-Site other than same-origin/none, or,
+ * from browsers without fetch metadata, an Origin that is not this host. API
+ * clients (curl, scripts, phones) send neither header and keep working.
  */
 function agendaRestCsrfValid()
 {
-    if (!isset($_SESSION['issabel_user'])) return TRUE;
+    if (!isset($_SESSION['issabel_user'])) return agendaRestSameOrigin();
     return agendaCsrfRequestValid();
+}
+
+function agendaRestSameOrigin()
+{
+    if (isset($_SERVER['HTTP_SEC_FETCH_SITE'])) {
+        return in_array(strtolower(trim((string)$_SERVER['HTTP_SEC_FETCH_SITE'])),
+            array('same-origin', 'none'), TRUE);
+    }
+    if (!isset($_SERVER['HTTP_ORIGIN'])) return TRUE;
+    $origin = parse_url(trim((string)$_SERVER['HTTP_ORIGIN']));
+    if (!is_array($origin) || !isset($origin['host'])) return FALSE;    // "null" and garbage
+    $originHost = $origin['host'].(isset($origin['port']) ? ':'.$origin['port'] : '');
+    $host = isset($_SERVER['HTTP_HOST']) ? (string)$_SERVER['HTTP_HOST'] : '';
+    return $host !== '' && strcasecmp($originHost, $host) == 0;
 }
 
 /* Number that may be dialed: digits, * and #, nothing else (no CR/LF). */

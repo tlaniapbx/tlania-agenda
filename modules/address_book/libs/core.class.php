@@ -535,19 +535,8 @@ class core_AddressBook
     {
 	global $arrConf;
 
-        if (!$this->_checkUserAuthorized('address_book')) return false;
-
-        $isAdminGroup = $this->_getACL()->isUserAdministratorGroup($_SERVER['PHP_AUTH_USER']);
-        
-        $dbAddressBook = $this->_getDB($arrConf['dsn_conn_database']);
-        $addressBook = new paloAdressBook($dbAddressBook);
-
-        // Obtener el ID del usuario logoneado
-        $id_user = $this->_leerIdUser();
-        if (is_null($id_user)) return false;
-
         // Elegir entre la agenda interna y externa
-        if (!isset($addressBookType) || 
+        if (!isset($addressBookType) ||
             !in_array($addressBookType, array('internal', 'external'))) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
@@ -555,7 +544,28 @@ class core_AddressBook
             $this->errMsg["cn"] = get_class($this);
             return false;
         }
-        
+        /* Internal entries are the PBX extensions: they are not stored in the
+         * contact table, and the update below would write directory='external'
+         * over the contact that happens to have the extension's id */
+        if ($addressBookType == 'internal') {
+            $this->errMsg["fc"] = 'PARAMERROR';
+            $this->errMsg["fm"] = 'Invalid format';
+            $this->errMsg["fd"] = 'Contacts of the internal address book cannot be updated';
+            $this->errMsg["cn"] = get_class($this);
+            return false;
+        }
+
+        if (!$this->_checkUserAuthorized('address_book')) return false;
+
+        $isAdminGroup = $this->_getACL()->isUserAdministratorGroup($_SERVER['PHP_AUTH_USER']);
+
+        $dbAddressBook = $this->_getDB($arrConf['dsn_conn_database']);
+        $addressBook = new paloAdressBook($dbAddressBook);
+
+        // Obtener el ID del usuario logoneado
+        $id_user = $this->_leerIdUser();
+        if (is_null($id_user)) return false;
+
 	$contactData = $addressBook->contactData($id,$id_user,$addressBookType, $isAdminGroup, $this->_astDSN);
 	// Only the owner may change an external contact (public ones included)
 	if(!is_array($contactData) || count($contactData) == 0

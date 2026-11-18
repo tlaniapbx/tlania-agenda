@@ -806,7 +806,7 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
         if($update && isset($idt) && ctype_digit((string)$idt))
             $idImg = (string)$idt;
         else
-            $idImg = date("YmdHis");
+            $idImg = date("YmdHis").'_'.bin2hex(random_bytes(4));   // unique within one second
         //valido el tipo de archivo
         if(isset($pictureUpload) && is_string($pictureUpload) && $pictureUpload != ""){
             $errPicture = NULL;

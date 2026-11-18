@@ -52,9 +52,22 @@ class AgendaMailer
         $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string)$text));
         if ($text === '' || preg_match('/^[\x20-\x7E]*$/', $text) && strpbrk($text, '=?"\\') === FALSE)
             return $text;
-        if (function_exists('mb_encode_mimeheader'))
-            return mb_encode_mimeheader($text, 'UTF-8', 'B', "\n");
-        return '=?UTF-8?B?'.base64_encode($text).'?=';
+        /* The whole text as encoded-words: mb_encode_mimeheader() leaves plain
+         * ASCII words (quotes included) unencoded, which breaks a display name
+         * that formatAddress() then quotes. Whole characters per word, at most
+         * 45 bytes (60 base64 chars + 12 = 72 per folded line). */
+        $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        if ($chars === FALSE) $chars = str_split($text);   // not UTF-8: bytes
+        $words = array(); $chunk = '';
+        foreach ($chars as $c) {
+            if ($chunk !== '' && strlen($chunk) + strlen($c) > 45) {
+                $words[] = '=?UTF-8?B?'.base64_encode($chunk).'?=';
+                $chunk = '';
+            }
+            $chunk .= $c;
+        }
+        if ($chunk !== '') $words[] = '=?UTF-8?B?'.base64_encode($chunk).'?=';
+        return implode("\n ", $words);
     }
 
     static function formatAddress($email, $name = '')
