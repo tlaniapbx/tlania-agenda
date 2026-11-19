@@ -230,7 +230,7 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2, $dsn_a
                     if(!$pAdressBook->addContactCsv($data))
                         $Messages .= _tr("ERROR") . htmlspecialchars($pDB->errMsg, ENT_QUOTES, 'UTF-8') . "<br />";
 
-                    setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb));
+                    setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb,'status'=>$statusdb));
                     $cont++;
                 }
             }
@@ -581,13 +581,17 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
 
 /* Incoming-call name lookup (cidname/<number> in the asterisk database).
  * $dsn_agi_manager is unused: AMI is reached through agendaAmiConnect(). */
+/* A private contact belongs to one user: it never sets or deletes the caller
+ * name all users see. */
 function delASTDBcidname($dsn_agi_manager, $data) {
     if (!is_array($data) || !isset($data['telefono'])) return;
+    if (isset($data['status']) && $data['status'] === 'isPrivate') return;
     paloAdressBook::delCidName((string)$data['telefono']);
 }
 
 function setASTDBcidname($dsn_agi_manager, $data) {
     if (!is_array($data) || !isset($data['telefono'])) return;
+    if (isset($data['status']) && $data['status'] === 'isPrivate') return;
     paloAdressBook::setCidName((string)$data['telefono'],
         (isset($data['name']) ? $data['name'] : '').' '.(isset($data['last_name']) ? $data['last_name'] : ''));
 }
@@ -887,7 +891,7 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
                     $smarty->assign("mb_message", _tr("Internal Error"));
                     return report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
                 } else {
-                    setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb));
+                    setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb,'status'=>$statusdb));
                 }
             }else{
                 $smarty->assign("mb_title", _tr("Validation Error"));
@@ -902,7 +906,7 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
                 return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
             }
 
-             setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb));
+             setASTDBcidname($dsn_agi_manager,array('name'=>$namedb,'last_name'=>$last_namedb,'telefono'=>$telefonodb,'status'=>$statusdb));
 
             $lastId = $pDB->getLastInsertId();
             $idtmp  = ($directory=="external")?$lastId:$idPost;

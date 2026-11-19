@@ -403,6 +403,29 @@ section('cidname', function () {
     check('cidname: DBDel on delete', ami_action_names() == array('DBDel'));
 });
 
+/* A private contact is one user's own: it must not set (or delete) the
+ * incoming caller name every user sees (cidname/<number>, global). */
+section('cidname private contacts', function () use ($abIndex) {
+    if (!load_functions($abIndex, array('setASTDBcidname', 'delASTDBcidname'))) {
+        check('cidname helpers loaded', FALSE); return;
+    }
+    ami_reset();
+    setASTDBcidname(NULL, array('name' => 'Eve', 'last_name' => 'X', 'telefono' => '5551234', 'status' => 'isPrivate'));
+    check('private contact: no global caller name set', count($GLOBALS['ami_actions']) == 0, json_encode($GLOBALS['ami_actions']));
+    ami_reset();
+    delASTDBcidname(NULL, array('telefono' => '5551234', 'status' => 'isPrivate'));
+    check('private contact: global caller name not deleted', count($GLOBALS['ami_actions']) == 0);
+    ami_reset();
+    setASTDBcidname(NULL, array('name' => 'Bob', 'last_name' => 'Y', 'telefono' => '5551234', 'status' => 'isPublic'));
+    check('public contact: global caller name set', ami_action_names() == array('DBPut'));
+    ami_reset();
+    delASTDBcidname(NULL, array('telefono' => '5551234', 'status' => 'isPublic'));
+    check('public contact: global caller name deleted', ami_action_names() == array('DBDel'));
+    $src = file_get_contents($abIndex);
+    check('every setASTDBcidname call passes the contact status',
+        preg_match_all('/setASTDBcidname\(\$dsn_agi_manager,\s*array\(/', $src) === preg_match_all("/setASTDBcidname\\(\\\$dsn_agi_manager,\\s*array\\([^)]*'status'\\s*=>/", $src));
+});
+
 /* --------------------------------------------------------------------- CSRF */
 
 section('csrf', function () use ($abIndex, $calIndex) {

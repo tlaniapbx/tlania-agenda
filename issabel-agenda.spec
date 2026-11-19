@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 10
+Release: 11
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -102,6 +102,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-11
+- Address book: a private contact no longer sets or deletes the incoming
+  caller name every user sees (cidname/<number>).
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
 - %post reads the previous version written by %pre without a newline: it
   was lost and database updates were skipped on every RPM upgrade.
