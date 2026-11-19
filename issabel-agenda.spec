@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 9
+Release: 10
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -68,7 +68,7 @@ fi
 
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
-read -r preversion < "$pathModule/preversion_%{modname}.info" || preversion=""
+preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
 # Add the modules to Issabel menus.
@@ -102,6 +102,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
+- %post reads the previous version written by %pre without a newline: it
+  was lost and database updates were skipped on every RPM upgrade.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
 - Calendar reminder calls use the same text-to-speech engine as the preview:
   flite through issabel-tts.agi when installed (they always used Festival,

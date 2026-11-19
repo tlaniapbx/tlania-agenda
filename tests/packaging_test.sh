@@ -53,7 +53,7 @@ check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumer
 check "spec: %post installs and updates the databases" grep -Eq 'issabel-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
 check "spec: release bumped with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-check "spec: Release 9" grep -Eq '^Release:[[:space:]]*9$' "$SPEC"
+check "spec: Release 10" grep -Eq '^Release:[[:space:]]*10$' "$SPEC"
 
 # --- spec: %files ---
 refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
@@ -93,6 +93,14 @@ done
 for f in "$AB/themes/default/js/javascript.js" "$CAL/themes/default/js/javascript.js"; do
     if command -v node >/dev/null 2>&1; then check "node --check ${f#"$REPO"/}" node --check "$f"; fi
 done
+
+# %pre stores the previous version without a newline (rpm --queryformat);
+# "read -r preversion < file || preversion=''" then lost it and every database
+# update was silently skipped on RPM upgrades (found on a real server).
+pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | head -1)
+pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
+pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"
+check "spec %post: reads the previous version written without newline (got '$pv')" test "$pv" = "5.0.0-7"
 
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
 [ "$fails" -eq 0 ]

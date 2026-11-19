@@ -78,3 +78,4 @@ GPLv2 or Later
 
 Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). El calendario funciona con jQuery 3 y jQuery UI 1.14 (FullCalendar y datetimepicker parchados, casillas con checkboxradio).
 - Recordatorios por llamada: usan flite (vía `issabel-tts.agi`) cuando está instalado, igual que la prueba de voz; antes siempre usaban Festival, que EL10 no trae, y la llamada salía sin audio.
+- RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
