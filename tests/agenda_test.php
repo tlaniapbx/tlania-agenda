@@ -239,6 +239,16 @@ if (!is_dir($framework)) {
 
 $scratch = sys_get_temp_dir().'/agenda-test-'.bin2hex(random_bytes(6));
 mkdir($scratch, 0700);
+/* flite TTS stand-ins (calendarutils.lib.php honours earlier definitions) */
+file_put_contents("$scratch/flite", "#!/bin/sh\nexit 0\n"); chmod("$scratch/flite", 0755);
+file_put_contents("$scratch/issabel-tts.agi", "");
+define('CALENDAR_FLITE', "$scratch/flite");
+define('CALENDAR_TTS_AGI', "$scratch/issabel-tts.agi");
+/* picotts.agi ships with the issabelPBX announcement module, pico2wave is not
+ * packaged for EL10: the AGI alone must not select picotts (silent calls) */
+file_put_contents("$scratch/picotts.agi", "");
+define('CALENDAR_PICOTTS_AGI', "$scratch/picotts.agi");
+define('CALENDAR_PICO2WAVE', "$scratch/no-pico2wave");
 register_shutdown_function(function () use ($scratch) {
     $it = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($scratch, FilesystemIterator::SKIP_DOTS),
@@ -493,7 +503,7 @@ section('reminder policy', function () use ($scratch) {
     check('preview: picotts data keeps the text quoted without commas',
         function_exists('calendarTtsAppData') && calendarTtsAppData('AGI', 'hi,there', 'en-US') === 'picotts.agi,"hi there",en-US');
     check('preview: flite data runs issabel-tts.agi with the flite engine (EL10 has no festival)',
-        function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'issabel-tts.agi,"hi there x",flite,'.base64_encode('/usr/bin/flite').',');
+        function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'issabel-tts.agi,"hi there x",flite,'.base64_encode(CALENDAR_FLITE).',');
     $cu = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     check('preview: flite is tried before festival and the error message names it',
         strpos($cu, "calendarTtsAppData('FLITE'") !== false
@@ -537,6 +547,12 @@ section('call files', function () use ($scratch) {
         strpos($c, "Channel: Local/101@from-internal\n") === 0, $c);
     check('callfile: mtime is the call time (10 minutes before the event)',
         is_file($file) && filemtime($file) == $start - 600);
+    /* Festival is not in EL10: with flite and issabel-tts.agi installed the
+     * reminder uses them (it wrote Application: Festival, so a real server's
+     * reminder call had no audio), the same engine as the TTS preview. */
+    check('engine: picotts.agi without pico2wave is not used (flite chosen)', function_exists('calendarTtsEngine') && calendarTtsEngine() === 'FLITE');
+    check('callfile: flite through issabel-tts.agi when installed (not Festival)',
+        strpos($c, "Application: AGI\nData: issabel-tts.agi,\"Hello boss bye\",flite,".base64_encode(CALENDAR_FLITE).",\n") !== FALSE, $c);
     check('callfile: TTS text without quotes or backslashes', strpos($c, 'boss') !== FALSE
         && strpos($c, '"boss"') === FALSE && strpos($c, '\\') === FALSE, $c);
     $left = glob("$scratch/spool/tmp/*");

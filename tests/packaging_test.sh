@@ -53,7 +53,7 @@ check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumer
 check "spec: %post installs and updates the databases" grep -Eq 'issabel-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
 check "spec: release bumped with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-check "spec: Release 8" grep -Eq '^Release:[[:space:]]*8$' "$SPEC"
+check "spec: Release 9" grep -Eq '^Release:[[:space:]]*9$' "$SPEC"
 
 # --- spec: %files ---
 refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"

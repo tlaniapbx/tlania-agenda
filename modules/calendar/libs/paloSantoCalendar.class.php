@@ -31,6 +31,7 @@ define ('CALENDAR_DATETIME_FORMAT', 'Y-m-d\TH:i:sP');
 define ('PALOCALENDAR_EMAIL_REGEXP', '/^("?([^"]*)"?\s*)?<?([a-z0-9]+([\._\-]?[a-z0-9]+[_\-]?)*@[a-z0-9]+([\._\-]?[a-z0-9]+)*(\.[a-z0-9]{2,63})+)>?$/');
 
 require_once dirname(__FILE__).'/agendaMailer.class.php';
+require_once dirname(__FILE__).'/calendarutils.lib.php';
 
 class InvalidCalendarReminderException extends Exception {}
 class InvalidCalendarPropertyException extends Exception {}
@@ -625,8 +626,14 @@ SQL_UPDATE_EVENT;
         $callnum = $this->_reminder_callnum;
         $sCallerID = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $sCallerID);
 
-        if (file_exists("/var/lib/asterisk/agi-bin/picotts.agi")) {
+        // same engine choice as the TTS preview (calendarTtsEngine()); before
+        // this, a reminder without picotts always used Festival, which EL10
+        // does not ship, so the call had no audio although flite was installed
+        $engine = calendarTtsEngine();
+        if ($engine === 'AGI') {
             $sAplicacion = "Application: AGI\nData: picotts.agi,\"$tts\",$plang\n";
+        } elseif ($engine === 'FLITE') {
+            $sAplicacion = "Application: AGI\nData: ".calendarTtsAppData('FLITE', $tts)."\n";
         } else {
             $sAplicacion = "Application: Festival\nData: $tts\nSet: TTS=$tts\n";
         }

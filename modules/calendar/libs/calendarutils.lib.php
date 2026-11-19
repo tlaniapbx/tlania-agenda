@@ -33,8 +33,22 @@ require_once dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php';
  * arguments (and AMI Variable headers) on commas, so the text loses its
  * argument separators; picotts gets it quoted.
  */
-define('CALENDAR_FLITE', '/usr/bin/flite');
-define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/issabel-tts.agi');
+defined('CALENDAR_FLITE') || define('CALENDAR_FLITE', '/usr/bin/flite');
+defined('CALENDAR_TTS_AGI') || define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/issabel-tts.agi');
+defined('CALENDAR_PICOTTS_AGI') || define('CALENDAR_PICOTTS_AGI', '/var/lib/asterisk/agi-bin/picotts.agi');
+defined('CALENDAR_PICO2WAVE') || define('CALENDAR_PICO2WAVE', '/usr/bin/pico2wave');
+
+/* Text to speech engine for agenda calls: picotts.agi when it and pico2wave are installed, else
+ * flite through issabel-tts.agi (festival is not shipped in EL10), else
+ * Festival when $festival allows it. Returns 'AGI', 'FLITE', 'Festival' or NULL. */
+function calendarTtsEngine($festival = TRUE)
+{
+    // picotts.agi ships with the issabelPBX announcement module; without the
+    // pico2wave engine (not packaged for EL10) it ends silently
+    if (file_exists(CALENDAR_PICOTTS_AGI) && is_executable(CALENDAR_PICO2WAVE)) return 'AGI';
+    if (is_executable(CALENDAR_FLITE) && file_exists(CALENDAR_TTS_AGI)) return 'FLITE';
+    return $festival ? 'Festival' : NULL;
+}
 
 function calendarTtsAppData($app, $tts, $lang = '')
 {
@@ -63,10 +77,11 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
 
     // Text to speech engine: picotts.agi when installed, else flite through
     // issabel-tts.agi (festival is not shipped in EL10), else festival
-    if (file_exists('/var/lib/asterisk/agi-bin/picotts.agi')) {
+    $engine = calendarTtsEngine(FALSE);
+    if ($engine === 'AGI') {
         $app = 'AGI';
         $data = calendarTtsAppData('AGI', $tts, calendarPicoLanguage());
-    } elseif (is_executable(CALENDAR_FLITE) && file_exists(CALENDAR_TTS_AGI)) {
+    } elseif ($engine === 'FLITE') {
         $app = 'AGI';
         $data = calendarTtsAppData('FLITE', $tts);
     } elseif (isFestivalActive()) {

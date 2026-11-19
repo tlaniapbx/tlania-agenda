@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 8
+Release: 9
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -102,6 +102,13 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
+- Calendar reminder calls use the same text-to-speech engine as the preview:
+  flite through issabel-tts.agi when installed (they always used Festival,
+  which EL10 does not ship, so the reminder call had no audio). picotts is
+  chosen only with pico2wave installed: picotts.agi alone (shipped by the
+  issabelPBX announcement module) ended silently.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
 - jQuery 3: calendar works with jQuery 3.7.1 and jQuery UI 1.14
   (FullCalendar 1.6.4 and bootstrap-datetimepicker patched for removed APIs,
