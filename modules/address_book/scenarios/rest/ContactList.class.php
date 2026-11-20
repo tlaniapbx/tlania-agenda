@@ -32,8 +32,8 @@ require_once "$documentRoot/libs/paloSantoJSON.class.php";
 require_once "$documentRoot/modules/address_book/libs/core.class.php";
 require_once "$documentRoot/modules/address_book/libs/agendaSecurity.lib.php";
 
-/* 403 response when a session-authenticated (browser) request that changes
- * data lacks the X-CSRF-Token header, NULL otherwise. */
+/* Respuesta 403 cuando una petición autenticada por sesión (navegador) que modifica
+ * datos no incluye la cabecera X-CSRF-Token; NULL en caso contrario. */
 function contactListCsrfRefusal()
 {
     if (agendaRestCsrfValid()) return NULL;

@@ -13,15 +13,15 @@
 */
 
 /*
- * Helpers shared by the address_book and calendar modules (issabel-agenda):
- * CSRF token, validation of every value that ends up in an AMI action, the
- * internal extension check for reminders and the CSV export encoding.
+ * Funciones auxiliares compartidas por los módulos address_book y calendar (issabel-agenda):
+ * token CSRF, validación de cada valor que termina en una acción AMI, la
+ * verificación de extensión interna para recordatorios y la codificación de la exportación CSV.
  */
 
 if (!defined('AGENDA_CSRF_KEY')) define('AGENDA_CSRF_KEY', 'agenda_csrf');
 if (!defined('AGENDA_AGI_MANAGER')) define('AGENDA_AGI_MANAGER', '/var/lib/asterisk/agi-bin/phpagi-asmanager.php');
 
-/* Per-session token that every write or call action must send back. */
+/* Token por sesión que toda acción de escritura o de llamada debe devolver. */
 function agendaCsrfToken()
 {
     if (!isset($_SESSION[AGENDA_CSRF_KEY]) || !is_string($_SESSION[AGENDA_CSRF_KEY])
@@ -39,7 +39,7 @@ function agendaCsrfValid($token)
         && hash_equals($_SESSION[AGENDA_CSRF_KEY], $token);
 }
 
-/* Token sent by the request: POST field agenda_csrf or header X-CSRF-Token. */
+/* Token enviado por la petición: campo POST agenda_csrf o cabecera X-CSRF-Token. */
 function agendaCsrfFromRequest()
 {
     if (isset($_POST[AGENDA_CSRF_KEY]) && is_string($_POST[AGENDA_CSRF_KEY]))
@@ -54,7 +54,7 @@ function agendaCsrfRequestValid()
     return agendaCsrfValid(agendaCsrfFromRequest());
 }
 
-/* Hidden form field carrying the token. */
+/* Campo oculto del formulario que lleva el token. */
 function agendaCsrfInput()
 {
     return "<input type='hidden' name='".AGENDA_CSRF_KEY."' value='".
@@ -62,16 +62,16 @@ function agendaCsrfInput()
 }
 
 /*
- * rest.php authenticates either with the GUI session cookie or with HTTP Basic
- * credentials. Only the session-authenticated (browser) requests can be forged
- * from another page, so those must carry the token; API clients using Basic
- * authentication have no session and are not affected.
+ * rest.php se autentica con la cookie de sesión de la GUI o con credenciales
+ * HTTP Basic. Solo las peticiones autenticadas por sesión (navegador) pueden falsificarse
+ * desde otra página, por lo que deben llevar el token; los clientes de API que usan Basic
+ * no tienen sesión y no se ven afectados.
  *
- * A browser that has cached Basic credentials sends them on a forged request
- * too, without any session. Such a request is refused when the browser says it
- * comes from another site: Sec-Fetch-Site other than same-origin/none, or,
- * from browsers without fetch metadata, an Origin that is not this host. API
- * clients (curl, scripts, phones) send neither header and keep working.
+ * Un navegador que tiene en caché credenciales Basic las envía en una petición falsificada
+ * también, sin ninguna sesión. Esa petición se rechaza cuando el navegador indica que
+ * proviene de otro sitio: Sec-Fetch-Site distinto de same-origin/none o, en
+ * navegadores sin metadatos fetch, un Origin que no es este host. Los clientes de API
+ * (curl, scripts, teléfonos) no envían ninguna de las dos cabeceras y siguen funcionando.
  */
 function agendaRestCsrfValid()
 {
@@ -87,37 +87,37 @@ function agendaRestSameOrigin()
     }
     if (!isset($_SERVER['HTTP_ORIGIN'])) return TRUE;
     $origin = parse_url(trim((string)$_SERVER['HTTP_ORIGIN']));
-    if (!is_array($origin) || !isset($origin['host'])) return FALSE;    // "null" and garbage
+    if (!is_array($origin) || !isset($origin['host'])) return FALSE;    // "null" y datos basura
     $originHost = $origin['host'].(isset($origin['port']) ? ':'.$origin['port'] : '');
     $host = isset($_SERVER['HTTP_HOST']) ? (string)$_SERVER['HTTP_HOST'] : '';
     return $host !== '' && strcasecmp($originHost, $host) == 0;
 }
 
-/* Number that may be dialed: digits, * and #, nothing else (no CR/LF). */
+/* Número que se puede marcar: dígitos, * y #, nada más (sin CR/LF). */
 function agendaValidDialString($s)
 {
     return is_string($s) && preg_match('/^[0-9*#]{1,40}$/D', $s) === 1;
 }
 
-/* Device dial string from the devices table: TECH/resource (PJSIP/101). */
+/* Cadena de marcación del dispositivo en la tabla devices: TECH/recurso (PJSIP/101). */
 function agendaValidDevice($s)
 {
     return is_string($s) && preg_match('/^[A-Za-z0-9_]+\/[A-Za-z0-9_.@:+\-]{1,80}$/D', $s) === 1;
 }
 
-/* Live channel name as reported by Asterisk (PJSIP/101-0000002a, Local/x@y-1;2). */
+/* Nombre de canal activo tal como lo informa Asterisk (PJSIP/101-0000002a, Local/x@y-1;2). */
 function agendaValidChannelName($s)
 {
     return is_string($s) && preg_match('/^[A-Za-z0-9_]+\/[A-Za-z0-9_.@:+;#*\-]{1,160}$/D', $s) === 1;
 }
 
-/* Text usable as a CallerID name or AMI value: no line breaks, quotes or <>. */
+/* Texto utilizable como nombre de CallerID o valor AMI: sin saltos de línea, comillas ni <>. */
 function agendaAmiText($s)
 {
     return trim(preg_replace('/[\x00-\x1F\x7F"<>\\\\]+/', ' ', (string)$s));
 }
 
-/* TRUE when $ext is an extension of the devices table (asterisk database). */
+/* TRUE cuando $ext es una extensión de la tabla devices (base de datos asterisk). */
 function agendaIsInternalExtension($pDB, $ext)
 {
     if (!is_string($ext) || preg_match('/^[0-9]{1,20}$/D', $ext) !== 1) return FALSE;
@@ -126,7 +126,7 @@ function agendaIsInternalExtension($pDB, $ext)
     return is_array($row) && isset($row['n']) && (int)$row['n'] > 0;
 }
 
-/* Logged-in AMI connection to the local Asterisk, or NULL. */
+/* Conexión AMI autenticada al Asterisk local, o NULL. */
 function agendaAmiConnect()
 {
     if (!class_exists('AGI_AsteriskManager') && is_file(AGENDA_AGI_MANAGER))
@@ -137,7 +137,7 @@ function agendaAmiConnect()
     return $astman;
 }
 
-/* One CSV field: quoted, quotes doubled, spreadsheet formulas neutralized. */
+/* Un campo CSV: entre comillas, comillas duplicadas, fórmulas de hoja de cálculo neutralizadas. */
 function agendaCsvField($v)
 {
     $v = (string)$v;

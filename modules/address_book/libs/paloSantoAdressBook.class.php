@@ -194,13 +194,13 @@ a array with the field "total" containing the total of records.
     {
         $params = array($id, $id_user);
         $query = "DELETE FROM contact WHERE id=? and iduser=?";
-        // genQuery() returns a bool (PHP 8 warns on an offset of TRUE)
+        // genQuery() devuelve un bool (PHP 8 avisa por un offset de TRUE)
         return ($this->_DB->genQuery($query, $params) !== FALSE);
     }
 
     /**
-     * Click-to-call: ring the user's own device ($channel, from the devices
-     * table) and, once answered, dial $destino in from-internal.
+     * Click-to-call: hace sonar el dispositivo propio del usuario ($channel, de la tabla
+     * devices) y, una vez contestado, marca $destino en from-internal.
      */
     function Call2Phone($origen, $destino, $channel, $description)
     {
@@ -223,9 +223,9 @@ a array with the field "total" containing the total of records.
     }
 
     /**
-     * Blind transfer: the call the user's device ($channel) is in is looked up
-     * over AMI (CoreShowChannels), and the bridged peer is redirected to
-     * $destino in from-internal.
+     * Transferencia ciega: se busca la llamada en la que está el dispositivo del usuario ($channel)
+     * mediante AMI (CoreShowChannels), y el par puenteado se redirige a
+     * $destino en from-internal.
      */
     function TransferCall($origen, $destino, $channel)
     {
@@ -262,7 +262,7 @@ a array with the field "total" containing the total of records.
         return is_array($r) && isset($r['Response']) && strcasecmp($r['Response'], 'Success') == 0;
     }
 
-    /* Channel bridged with a live channel of $device, or NULL. */
+    /* Canal puenteado con un canal activo de $device, o NULL. */
     private function _findBridgedPeer($astman, $device)
     {
         $actionid = 'agenda-'.bin2hex(random_bytes(6));
@@ -294,7 +294,7 @@ a array with the field "total" containing the total of records.
         return NULL;
     }
 
-    /* Parameters of the click-to-call Originate action. */
+    /* Parámetros de la acción Originate de click-to-call. */
     function Originate($origen, $destino, $channel="", $description="")
     {
         $parameters = array();
@@ -309,7 +309,7 @@ a array with the field "total" containing the total of records.
         return $parameters;
     }
 
-    /* cidname/<number> lookup entry for incoming calls (asterisk database). */
+    /* entrada de búsqueda cidname/<número> para llamadas entrantes (base de datos asterisk). */
     static function setCidName($telefono, $name)
     {
         if (!agendaValidDialString($telefono)) return FALSE;
@@ -368,10 +368,10 @@ a array with the field "total" containing the total of records.
 
     function getDeviceFreePBX($dsn, $limit=NULL, $offset=NULL, $field_name=NULL, $field_pattern=NULL,$count=FALSE)
     {
-        //Defining the fields to get. If the param $count is true, then we will get the result of the sql function count(), else, we will get all fields in the table.
+        //Definición de los campos a obtener. Si el parámetro $count es true, se obtiene el resultado de la función sql count(); en caso contrario, se obtienen todos los campos de la tabla.
         $fields=($count)?"count(id) as total":"*";
 
-        //Begin to build the query.
+        //Comienza a construir la consulta.
         $query   = "SELECT $fields FROM devices ";
 
         $strWhere = "";
@@ -461,7 +461,7 @@ a array with the field "total" containing the total of records.
         }
     }
 
-    /* mailbox => email of every voicemail.conf mailbox that has one */
+    /* mailbox => correo de cada mailbox de voicemail.conf que tiene uno */
     function getMailsFromVoicemail($path = "/etc/asterisk/voicemail.conf")
     {
         $result = array();

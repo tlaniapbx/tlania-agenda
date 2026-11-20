@@ -13,16 +13,16 @@
 */
 
 /*
- * Minimal mailer for the calendar notifications (replaces PHPMailer, which is
- * not packaged for EL10). The message is handed to the local MTA through
- * "/usr/sbin/sendmail -t -i" started with an argument vector (no shell).
- * Header values never contain CR/LF: addresses with them are refused, free
- * text is folded to one line and RFC 2047 encoded.
+ * Mailer mínimo para las notificaciones del calendario (reemplaza a PHPMailer, que
+ * no está empaquetado para EL10). El mensaje se entrega al MTA local mediante
+ * "/usr/sbin/sendmail -t -i" iniciado con un vector de argumentos (sin shell).
+ * Los valores de las cabeceras nunca contienen CR/LF: se rechazan las direcciones que los tengan, el texto
+ * libre se pliega en una sola línea y se codifica según RFC 2047.
  */
 /**
- * Sender address for calendar notifications. FILTER_VALIDATE_EMAIL (used
- * by AgendaMailer) rejects domains without a dot, so a single-label host
- * name such as "issabel" or "localhost" gets ".localdomain".
+ * Dirección del remitente de las notificaciones del calendario. FILTER_VALIDATE_EMAIL (usado
+ * por AgendaMailer) rechaza dominios sin punto, por lo que un nombre de host de una sola
+ * etiqueta como "issabel" o "localhost" recibe ".localdomain".
  */
 function calendarMailSender($sHostname)
 {
@@ -34,30 +34,30 @@ function calendarMailSender($sHostname)
 
 class AgendaMailer
 {
-    /** Command started with proc_open(); the message goes to its stdin. */
+    /** Comando iniciado con proc_open(); el mensaje va a su stdin. */
     public $sendmail = array('/usr/sbin/sendmail', '-t', '-i');
 
     public $errMsg = NULL;
 
-    /* Plain address usable in a header, or NULL. */
+    /* Dirección simple utilizable en una cabecera, o NULL. */
     static function cleanAddress($email)
     {
         if (!is_string($email) || preg_match('/[\x00-\x1F\x7F<>",;\s]/', $email)) return NULL;
         return (filter_var($email, FILTER_VALIDATE_EMAIL) === FALSE) ? NULL : $email;
     }
 
-    /* Free text as one RFC 2047 encoded header line fragment. */
+    /* Texto libre como un fragmento de línea de cabecera codificado según RFC 2047. */
     static function encodeText($text)
     {
         $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string)$text));
         if ($text === '' || preg_match('/^[\x20-\x7E]*$/', $text) && strpbrk($text, '=?"\\') === FALSE)
             return $text;
-        /* The whole text as encoded-words: mb_encode_mimeheader() leaves plain
-         * ASCII words (quotes included) unencoded, which breaks a display name
-         * that formatAddress() then quotes. Whole characters per word, at most
-         * 45 bytes (60 base64 chars + 12 = 72 per folded line). */
+        /* Todo el texto como encoded-words: mb_encode_mimeheader() deja las palabras ASCII
+         * simples (comillas incluidas) sin codificar, lo que rompe un nombre visible
+         * que formatAddress() luego pone entre comillas. Caracteres completos por palabra, como máximo
+         * 45 bytes (60 caracteres base64 + 12 = 72 por línea plegada). */
         $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
-        if ($chars === FALSE) $chars = str_split($text);   // not UTF-8: bytes
+        if ($chars === FALSE) $chars = str_split($text);   // no es UTF-8: bytes
         $words = array(); $chunk = '';
         foreach ($chars as $c) {
             if ($chunk !== '' && strlen($chunk) + strlen($c) > 45) {
@@ -74,14 +74,14 @@ class AgendaMailer
     {
         $name = self::encodeText($name);
         if ($name === '') return "<$email>";
-        // a plain-ASCII name is quoted, an encoded-word is used as is
+        // un nombre ASCII simple se pone entre comillas; un encoded-word se usa tal cual
         if (strpos($name, '=?') !== 0) $name = '"'.$name.'"';
         return "$name <$email>";
     }
 
     /**
-     * Full message (headers and body) with LF line endings, or NULL (errMsg
-     * set) when an address is invalid. $attachments: list of
+     * Mensaje completo (cabeceras y cuerpo) con fines de línea LF, o NULL (errMsg
+     * establecido) cuando una dirección no es válida. $attachments: lista de
      * array('name' => ..., 'type' => ..., 'content' => ...).
      */
     function buildMessage($from, $fromName, $to, $toName, $subject, $htmlBody, array $attachments = array())
@@ -124,7 +124,7 @@ class AgendaMailer
         return $msg."\n--$boundary--\n";
     }
 
-    /* Build and hand the message to sendmail; TRUE when it exits with 0. */
+    /* Construye y entrega el mensaje a sendmail; TRUE cuando termina con 0. */
     function send($from, $fromName, $to, $toName, $subject, $htmlBody, array $attachments = array())
     {
         $msg = $this->buildMessage($from, $fromName, $to, $toName, $subject, $htmlBody, $attachments);

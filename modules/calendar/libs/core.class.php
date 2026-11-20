@@ -40,28 +40,28 @@ $arrConf = array_merge($arrConf,$arrConfModule);
 class core_Calendar
 {
     /**
-     * Description error message
+     * Mensaje de descripción del error
      *
      * @var array
      */
     private $errMsg;
 
     /**
-     * Array that contains a paloDB Object, the key is the DSN of a specific database
+     * Arreglo que contiene un objeto paloDB; la clave es el DSN de una base de datos específica
      *
      * @var array
      */
     private $_dbCache;
 
     /**
-     * ACL User ID for authenticated user
+     * ID de usuario ACL del usuario autenticado
      *
      * @var integer
      */
     private $_id_user;
 
     /**
-     * Object paloACL
+     * Objeto paloACL
      *
      * @var object
      */
@@ -85,10 +85,10 @@ class core_Calendar
     }
 
     /**
-     * Static function that creates an array with all the functional points with
-     * the parameters IN and OUT
+     * Función estática que crea un arreglo con todos los puntos funcionales con
+     * los parámetros IN y OUT
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Arreglo con la definición de los puntos de función.
      */
     public static function getFP()
     {
@@ -167,10 +167,10 @@ class core_Calendar
     }
     
     /**
-     * Function that creates, if do not exist in the attribute dbCache, a new paloDB object for the given DSN
+     * Función que crea, si no existe en el atributo dbCache, un nuevo objeto paloDB para el DSN indicado
      *
-     * @param   string   $sDSN   DSN of a specific database
-     * @return  object   paloDB object for the entered database
+     * @param   string   $sDSN   DSN de una base de datos específica
+     * @return  object   objeto paloDB para la base de datos indicada
      */
     private function & _getDB($sDSN)
     {
@@ -181,9 +181,9 @@ class core_Calendar
     }
 
     /**
-     * Function that creates, if do not exist in the attribute _pACL, a new paloACL object
+     * Función que crea, si no existe en el atributo _pACL, un nuevo objeto paloACL
      *
-     * @return  object   paloACL object
+     * @return  object   objeto paloACL
      */
     private function & _getACL()
     {
@@ -205,15 +205,15 @@ class core_Calendar
             $this->_leerIdUser(), 
             ROOT.'/modules/'.$arrConf['module_name'].'/themes/default',
             $arrConf['dir_outgoing']);
-        // Reminder calls go only to internal extensions (no toll fraud)
+        // Las llamadas de recordatorio van solo a extensiones internas (sin fraude telefónico)
         $pCalendar->reminderValidator = array($this, 'isInternalExtension');
         return $pCalendar;
     }
 
     /**
-     * TRUE when $ext is an extension of the PBX (devices table). Reminders
-     * may call the event owner's extension or another internal extension,
-     * never an external number.
+     * TRUE cuando $ext es una extensión de la PBX (tabla devices). Los recordatorios
+     * pueden llamar a la extensión del dueño del evento o a otra extensión interna,
+     * nunca a un número externo.
      */
     public function isInternalExtension($ext)
     {
@@ -225,9 +225,9 @@ class core_Calendar
     }
 
     /**
-     * Function that reads the login user ID, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que lee el ID del usuario autenticado, que se asume está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  integer   ACL User ID for authenticated user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not exist
+     * @return  integer   ID de usuario ACL del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no existe
      */
     private function _leerIdUser()
     {
@@ -247,11 +247,11 @@ class core_Calendar
     }
 
     /**
-     * Function that verifies if the parameter can be parsed as a date, and returns the canonic value of the date
-     * like yyyy-mm-dd in local time.
+     * Función que verifica si el parámetro puede interpretarse como una fecha, y devuelve el valor canónico de la fecha
+     * con el formato yyyy-mm-dd en hora local.
      *
-     * @param   string   $sDateString   string date to be parsed as a date
-     * @return  date     parsed date, or NULL if the $sDateString can not be parsed
+     * @param   string   $sDateString   cadena de fecha a interpretar como fecha
+     * @return  date     fecha interpretada, o NULL si $sDateString no puede interpretarse
      */
     private function _checkDateFormat($sDateString)
     {
@@ -267,11 +267,11 @@ class core_Calendar
     }
 
     /**
-     * Function that verifies if the parameter can be parsed as a date, and returns the canonic value of the date
-     * like yyyy-mm-dd hh:mm:ss in local time.
+     * Función que verifica si el parámetro puede interpretarse como una fecha, y devuelve el valor canónico de la fecha
+     * con el formato yyyy-mm-dd hh:mm:ss en hora local.
      *
-     * @param   string   $sDateString   string date to be parsed as a date time
-     * @return  date     parsed date, or NULL if the $sDateString can not be parsed
+     * @param   string   $sDateString   cadena de fecha a interpretar como fecha y hora
+     * @return  date     fecha interpretada, o NULL si $sDateString no puede interpretarse
      */
     private function _checkDateTimeFormat($sDateString)
     {
@@ -287,10 +287,10 @@ class core_Calendar
     }
 
     /**
-     * Function that verifies if the authenticated user is authorized to the passed module.
+     * Función que verifica si el usuario autenticado está autorizado para el módulo indicado.
      *
-     * @param   string   $sModuleName   name of the module to check if the user is authorized
-     * @return  boolean    true if the user is authorized, or false if not
+     * @param   string   $sModuleName   nombre del módulo para el que se verifica la autorización del usuario
+     * @return  boolean    true si el usuario está autorizado, o false si no
      */ 
     private function _checkUserAuthorized($sModuleName)
     {
@@ -307,9 +307,9 @@ class core_Calendar
     }
 
     /**
-     * Function that gets the extension of the login user, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que obtiene la extensión del usuario autenticado, que se asume está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  string   extension of the login user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not have an extension     *                   assigned
+     * @return  string   extensión del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no tiene una extensión     *                   asignada
      */
     private function _leerExtension()
     {
@@ -340,25 +340,25 @@ class core_Calendar
     }
 
     /**
-     * Functional point that returns the calendar events for the authenticated user
+     * Punto funcional que devuelve los eventos del calendario del usuario autenticado
      *
-     * @param   date    $startdate         Starting date event
-     * @param   date    $enddate           Ending date event
-     * @return  array   Array of contacts with the following information:
-     *                      id (positiveInteger) in database ID of the event
-     *                      startdate (date) Event Start Date
-     *                      enddate (date) Date of end of event
-     *                      starttime (datetime) Start date and time
-     *                      endtime (datetime) final time
-     *                      subject (string) Subject Event
-     *                      description (string) Long Description of event
-     *                      asterisk_call (bool) TRUE if must be generated reminder call
-     *                      Recording (string, optional) Name of the recording used to call.
-     *                      call_to (string, optional) Extent to which call for Reminder
-     *                      reminder_timer (string, optional) number of minutes before which will make the call reminder
-     *                      emails_notification (array (string)) Zero or more emails will be notified with a message when creating the
-     *                                                           event.
-     *                   or false if an error exists
+     * @param   date    $startdate         Fecha de inicio del evento
+     * @param   date    $enddate           Fecha de fin del evento
+     * @return  array   Arreglo de contactos con la siguiente información:
+     *                      id (positiveInteger) ID del evento en la base de datos
+     *                      startdate (date) Fecha de inicio del evento
+     *                      enddate (date) Fecha de fin del evento
+     *                      starttime (datetime) Fecha y hora de inicio
+     *                      endtime (datetime) hora final
+     *                      subject (string) Asunto del evento
+     *                      description (string) Descripción larga del evento
+     *                      asterisk_call (bool) TRUE si se debe generar una llamada de recordatorio
+     *                      Recording (string, optional) Nombre de la grabación usada para llamar.
+     *                      call_to (string, optional) Extensión a la que se llama para el recordatorio
+     *                      reminder_timer (string, optional) minutos antes de los cuales se hará la llamada de recordatorio
+     *                      emails_notification (array (string)) Cero o más correos serán notificados con un mensaje al crear el
+     *                                                            evento.
+     *                   o false si ocurre un error
      */
     function listCalendarEvents($startdate = NULL, $enddate = NULL,
         $id_event = NULL, $bRawObjects = FALSE)
@@ -441,20 +441,20 @@ class core_Calendar
     }
 
     /**
-     * Functional point that adds a new event in the calendar of the authenticated user
+     * Punto funcional que agrega un nuevo evento al calendario del usuario autenticado
      *
-     * @param   date      $startdate                 Starting date and time of event
-     * @param   date      $enddate                   Ending date and time of event
-     * @param   string    $subject                   Subject of event
-     * @param   string    $description               Long description of event
-     * @param   boolean   $asterisk_call             TRUE if must be generated reminder call
-     * @param   string    $recording                 (Optional)  Name of the recording used to call
-     * @param   string    $call_to                   (Optional) Extension to which call for Reminder
-     * @param   string    $reminder_timer            (Optional) Number of minutes before which will make the call reminder
-     * @param   array     $emails_notification       Zero or more emails will be notified with a message when creating the event.
-     * @param   string    $color                     (Optional) Color for the event
+     * @param   date      $startdate                 Fecha y hora de inicio del evento
+     * @param   date      $enddate                   Fecha y hora de fin del evento
+     * @param   string    $subject                   Asunto del evento
+     * @param   string    $description               Descripción larga del evento
+     * @param   boolean   $asterisk_call             TRUE si se debe generar una llamada de recordatorio
+     * @param   string    $recording                 (Opcional)  Nombre de la grabación usada para llamar
+     * @param   string    $call_to                   (Opcional) Extensión a la que se llama para el recordatorio
+     * @param   string    $reminder_timer            (Opcional) Minutos antes de los cuales se hará la llamada de recordatorio
+     * @param   array     $emails_notification       Cero o más correos serán notificados con un mensaje al crear el evento.
+     * @param   string    $color                     (Opcional) Color del evento
      * 
-     * @return  boolean   True if the event was successfully created, or false if an error exists
+     * @return  boolean   True si el evento se creó correctamente, o false si ocurre un error
      */
     function addCalendarEvent($startdate, $enddate, $subject, $description,
         $asterisk_call, $recording, $call_to, $reminder_timer,
@@ -646,10 +646,10 @@ class core_Calendar
     }
 
     /**
-     * Functional point that deletes an existing event in the calendar of the authenticated user
+     * Punto funcional que elimina un evento existente del calendario del usuario autenticado
      *
-     * @param   integer      $id        ID of the event to be deleted
-     * @return  boolean      True if the event was successfully deleted, or false if an error exists
+     * @param   integer      $id        ID del evento a eliminar
+     * @return  boolean      True si el evento se eliminó correctamente, o false si ocurre un error
      */
     function delCalendarEvent($id)
     {
@@ -699,9 +699,9 @@ class core_Calendar
 
     /**
      * 
-     * Function that returns the error message
+     * Función que devuelve el mensaje de error
      *
-     * @return  string   Message error if had an error.
+     * @return  string   Mensaje de error si hubo un error.
      */
     public function getError()
     {

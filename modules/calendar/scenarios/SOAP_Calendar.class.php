@@ -25,22 +25,22 @@ $root = $_SERVER["DOCUMENT_ROOT"];
 require_once("$root/modules/calendar/libs/core.class.php");
 
 /*
- * The SOAP operations take one $request object, while core_Calendar (also used
- * by the REST resource) takes the parameters one by one. PHP 8 refuses
- * overrides with incompatible signatures, so this class wraps a core_Calendar
- * instead of extending it; the SOAP operations are unchanged.
+ * Las operaciones SOAP reciben un objeto $request, mientras que core_Calendar (usado también
+ * por el recurso REST) recibe los parámetros uno por uno. PHP 8 rechaza
+ * sobrescrituras con firmas incompatibles, por lo que esta clase envuelve un core_Calendar
+ * en lugar de extenderlo; las operaciones SOAP no cambian.
  */
 class SOAP_Calendar
 {
     /**
-     * Calendar implementation
+     * Implementación del calendario
      *
      * @var core_Calendar
      */
     private $core;
 
     /**
-     * SOAP Server Object
+     * Objeto del servidor SOAP
      *
      * @var object
      */
@@ -49,7 +49,7 @@ class SOAP_Calendar
     /**
      * Constructor
      *
-     * @param  object   $objSOAPServer     SOAP Server Object
+     * @param  object   $objSOAPServer     Objeto del servidor SOAP
      */
     public function __construct($objSOAPServer)
     {
@@ -58,9 +58,9 @@ class SOAP_Calendar
     }
 
     /**
-     * Static function that calls to the function getFP of its parent
+     * Función estática que llama a la función getFP de su padre
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Arreglo con la definición de los puntos de función.
      */
     public static function getFP()
     {
@@ -68,14 +68,14 @@ class SOAP_Calendar
     }
 
     /**
-     * Function that implements the SOAP call to see the events on the calendar
-     * of the registered user, by date range. If an error exists a SOAP fault is
-     * thrown
+     * Función que implementa la llamada SOAP para ver los eventos del calendario
+     * del usuario registrado, por rango de fechas. Si ocurre un error se lanza un SOAP fault
+     * (excepción)
      * 
      * @param mixed request:
-     *                  startdate:  (date)  Starting date of event
-     *                  enddate:    (date)  Ending date of event
-     * @return  mixed   Array with the information of the calendar events
+     *                  startdate:  (date)  Fecha de inicio del evento
+     *                  enddate:    (date)  Fecha de fin del evento
+     * @return  mixed   Arreglo con la información de los eventos del calendario
      */
     public function listCalendarEvents($request)
     {
@@ -101,27 +101,27 @@ class SOAP_Calendar
     }
 
     /**
-     * Function that implements the SOAP call to add a new one-time event in the 
-     * calendar of the registered user. If an error exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para agregar un nuevo evento puntual en el 
+     * calendario del usuario registrado. Si ocurre un error se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  startdate:           (datetime) Starting date and time of event
-     *                  enddate:             (datetime) Ending date and time of event
-     *                  subject:             (string)   Subject of event
-     *                  description:         (string) Long description of event
-     *                  asterisk_call:       (bool) TRUE if must be generated reminder call
-     *                  recording:           (string,optional) Name of the recording used to call. It is required if asterisk_call
-     *                                                         is TRUE The file must exist in the recording directory for the
-     *                                                         extension associated with the user.
-     *                  call_to:             (string,optional) Extension to which call for Reminder. If omitted, assume the associated 
-     *                                                         extension registered user. Not applicable unless asterisk_call is TRUE.
-     *                  reminder_timer:      (string,optional) Number of minutes before which will make the call reminder. Applies if 
-     *                                                         Asterisk_call is TRUE. By default it is assumed 0. Normal values ​​are 
-     *                                                         10/30/60 minutes.
-     *                  emails_notification: (array(string)) Zero or more emails will be notified with a message when creating the 
-     *                                                       event.
-     *                  color:               (string,optional) Color for the event
-     * @return mixed    Array with boolean data, true if was successful or false if an error exists
+     *                  startdate:           (datetime) Fecha y hora de inicio del evento
+     *                  enddate:             (datetime) Fecha y hora de fin del evento
+     *                  subject:             (string)   Asunto del evento
+     *                  description:         (string) Descripción larga del evento
+     *                  asterisk_call:       (bool) TRUE si se debe generar una llamada de recordatorio
+     *                  recording:           (string,optional) Nombre de la grabación usada para llamar. Es obligatorio si asterisk_call
+     *                                                         es TRUE. El archivo debe existir en el directorio de grabaciones de la
+     *                                                         extensión asociada al usuario.
+     *                  call_to:             (string,optional) Extensión a la que se llama para el recordatorio. Si se omite, se asume la 
+     *                                                         extensión asociada al usuario registrado. No aplica salvo que asterisk_call sea TRUE.
+     *                  reminder_timer:      (string,optional) Minutos antes de los cuales se hará la llamada de recordatorio. Aplica si 
+     *                                                         asterisk_call es TRUE. Por defecto se asume 0. Los valores normales ​​son 
+     *                                                         10/30/60 minutos.
+     *                  emails_notification: (array(string)) Cero o más correos serán notificados con un mensaje al crear el 
+     *                                                        evento.
+     *                  color:               (string,optional) Color del evento
+     * @return mixed    Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function addCalendarEvent($request)
     {
@@ -138,28 +138,28 @@ class SOAP_Calendar
     }
 
     /**
-     * Function that implements the SOAP call to update an one-time event in the 
-     * calendar of the registered user. If an error exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para actualizar un evento puntual en el 
+     * calendario del usuario registrado. Si ocurre un error se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  id:                  (integer)  ID of the event to update
-     *                  startdate:           (datetime) Starting date and time of event
-     *                  enddate:             (datetime) Ending date and time of event
-     *                  subject:             (string)   Subject of event
-     *                  description:         (string) Long description of event
-     *                  asterisk_call:       (bool) TRUE if must be generated reminder call
-     *                  recording:           (string,optional) Name of the recording used to call. It is required if asterisk_call
-     *                                                         is TRUE The file must exist in the recording directory for the
-     *                                                         extension associated with the user.
-     *                  call_to:             (string,optional) Extension to which call for Reminder. If omitted, assume the associated 
-     *                                                         extension registered user. Not applicable unless asterisk_call is TRUE.
-     *                  reminder_timer:      (string,optional) Number of minutes before which will make the call reminder. Applies if 
-     *                                                         Asterisk_call is TRUE. By default it is assumed 0. Normal values ​​are 
-     *                                                         10/30/60 minutes.
-     *                  emails_notification: (array(string)) Zero or more emails will be notified with a message when creating the 
-     *                                                       event.
-     *                  color:               (string,optional) Color for the event
-     * @return mixed    Array with boolean data, true if was successful or false if an error exists
+     *                  id:                  (integer)  ID del evento a actualizar
+     *                  startdate:           (datetime) Fecha y hora de inicio del evento
+     *                  enddate:             (datetime) Fecha y hora de fin del evento
+     *                  subject:             (string)   Asunto del evento
+     *                  description:         (string) Descripción larga del evento
+     *                  asterisk_call:       (bool) TRUE si se debe generar una llamada de recordatorio
+     *                  recording:           (string,optional) Nombre de la grabación usada para llamar. Es obligatorio si asterisk_call
+     *                                                         es TRUE. El archivo debe existir en el directorio de grabaciones de la
+     *                                                         extensión asociada al usuario.
+     *                  call_to:             (string,optional) Extensión a la que se llama para el recordatorio. Si se omite, se asume la 
+     *                                                         extensión asociada al usuario registrado. No aplica salvo que asterisk_call sea TRUE.
+     *                  reminder_timer:      (string,optional) Minutos antes de los cuales se hará la llamada de recordatorio. Aplica si 
+     *                                                         asterisk_call es TRUE. Por defecto se asume 0. Los valores normales ​​son 
+     *                                                         10/30/60 minutos.
+     *                  emails_notification: (array(string)) Cero o más correos serán notificados con un mensaje al crear el 
+     *                                                        evento.
+     *                  color:               (string,optional) Color del evento
+     * @return mixed    Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function editCalendarEvent($request)
     {
@@ -177,12 +177,12 @@ class SOAP_Calendar
     }
 
     /**
-     * Procedure that implements the SOAP call to remove an existing event calendar of the registered user. If an
-     * error exists a SOAP fault is thrown
+     * Procedimiento que implementa la llamada SOAP para eliminar un evento existente del calendario del usuario registrado. Si
+     * ocurre un error se lanza un SOAP fault
      * 
      * @param   mixed   $request:
-     *                      id: ID of the event to remove
-     * @return  mixed   Array with boolean data, true if was successful or false if an error exists
+     *                      id: ID del evento a eliminar
+     * @return  mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function delCalendarEvent($request)
     {

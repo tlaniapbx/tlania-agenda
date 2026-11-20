@@ -1,12 +1,12 @@
 <?php
 /*
- * Regressions found by the functional GUI run of the address book on
- * EL10 / PHP 8.5: deleting a contact warned "Trying to access array offset on
- * true", and a picture smaller than the 48x48 thumbnail left no thumbnail
- * (the rename after the INSERT warned and the list showed no photo).
+ * Regresiones encontradas por la ejecución funcional de la GUI de la libreta de direcciones en
+ * EL10 / PHP 8.5: al borrar un contacto se avisaba "Trying to access array offset on
+ * true", y una imagen menor que la miniatura de 48x48 no dejaba miniatura
+ * (el rename posterior al INSERT avisaba y la lista no mostraba foto).
  *
- * Usage: php tests/gui_fixes_test.php   (AGENDA_REPO=<checkout> to test another tree)
- * Exits 1 when any check fails. Scratch files go to a temp dir removed at exit.
+ * Uso: php tests/gui_fixes_test.php   (AGENDA_REPO=<copia> para probar otro árbol)
+ * Termina con 1 cuando alguna verificación falla. Los archivos temporales van a un directorio temporal que se elimina al salir.
  */
 error_reporting(E_ALL);
 $msgs = array();
@@ -23,7 +23,7 @@ function check($cond, $msg) {
 }
 function _tr($s) { return $s; }
 
-/* Source of a top-level function of $file (same approach as agenda_test.php). */
+/* Código fuente de una función de nivel superior de $file (mismo enfoque que agenda_test.php). */
 function extract_function($file, $name)
 {
     $tokens = token_get_all(file_get_contents($file));
@@ -53,14 +53,14 @@ class GuiFakeDB {
     function genQuery($q, $p = NULL) { return TRUE; }
 }
 
-// deleteContact(): no warning, TRUE on success
+// deleteContact(): sin advertencia, TRUE si tiene éxito
 require_once "$repo/modules/address_book/libs/paloSantoAdressBook.class.php";
 $ab = new paloAdressBook(new GuiFakeDB());
 $msgs = array();
 $r = $ab->deleteContact(5, 1);
 check($r === TRUE && count($msgs) == 0, 'deleteContact returns TRUE without PHP warnings'.(count($msgs) ? ': '.implode('; ', $msgs) : ''));
 
-// redimensionarImagen(): a small picture still gets its thumbnail file
+// redimensionarImagen(): una imagen pequeña igualmente obtiene su archivo de miniatura
 if (!function_exists('imagecreatetruecolor')) {
     echo "SKIP: php-gd not available\n";
 } else {
@@ -85,8 +85,8 @@ if (!function_exists('imagecreatetruecolor')) {
     check(count($msgs) == 0, 'no PHP warnings while resizing'.(count($msgs) ? ': '.implode('; ', $msgs) : ''));
 }
 
-// searchCalendarContacts(): paloACL takes its DB by reference; passing
-// "new paloDB()" directly raised "Only variables should be passed by reference"
+// searchCalendarContacts(): paloACL recibe su DB por referencia; pasar
+// "new paloDB()" directamente generaba "Only variables should be passed by reference"
 class paloDB { var $errMsg = ''; function __construct($dsn) {} function fetchTable($q, $a = FALSE, $p = array()) { return array(); } }
 class paloACL { function __construct(&$pDB) {} function getIdUser($u) { return 1; } }
 $arrConf = array('issabel_dsn' => array('acl' => 'sqlite3:////x/acl.db'), 'dsn_conn_database3' => 'sqlite3:////x/ab.db');

@@ -38,7 +38,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir = dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir = (isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir = "$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -194,7 +194,7 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
         'SERVER_YEAR'               =>  date('Y'),
         'SERVER_MONTH'              =>  date('m') - 1,
 
-        // JSON inside <script>: <, >, & and quotes as \u escapes
+        // JSON dentro de <script>: <, >, & y comillas como secuencias \u
         'ARRLANG_MAIN'              =>  json_encode(array(
             'LBL_SAVE'              =>  _tr('Save'),
             'LBL_DELETE'            =>  _tr('Delete'),
@@ -250,7 +250,7 @@ function handleJSON_previewtts($smarty, $module_name, $local_templates_dir)
     return json_encode($response);
 }
 
-/* The TTS test call places a call: POST with the session token only. */
+/* La llamada de prueba de TTS realiza una llamada: solo POST con el token de sesión. */
 function calendarPreviewGuard()
 {
     if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] != 'POST')
@@ -323,7 +323,7 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
     );
 
     $oGrid = new paloSantoGrid($smarty);
-    $oGrid->pagingShow(true); // show paging section.
+    $oGrid->pagingShow(true); // mostrar la sección de paginación.
     $oGrid->addFilterControl(
         _tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ",
         $arrFilter,

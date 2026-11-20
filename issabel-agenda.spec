@@ -14,25 +14,25 @@ Requires(pre): coreutils
 Requires(pre): rpm
 Requires(post): issabel-framework >= 5.0.0-11
 Requires(preun): issabel-framework >= 5.0.0-11
-# obtenerClaveAMIAdmin(), generarDSNSistema() with encoded credentials,
-# SameSite session cookie, Smarty 5, PHP 8.5 framework
+# obtenerClaveAMIAdmin(), generarDSNSistema() con credenciales codificadas,
+# cookie de sesión SameSite, Smarty 5, framework PHP 8.5
 Requires: issabel-framework >= 5.0.0-11
 # AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
 Requires: issabelPBX >= 2.12.0
-# address_book.db and calendar.db in SQLite (paloDB over PDO)
+# address_book.db y calendar.db en SQLite (paloDB sobre PDO)
 Requires: php-pdo
-# contact pictures are re-encoded and resized
+# las imágenes de contactos se recodifican y redimensionan
 Requires: php-gd
-# SOAP endpoints (scenarios/soap.php)
+# Endpoints SOAP (scenarios/soap.php)
 Recommends: php-soap
-# RFC 2047 headers in the notification mails (a base64 fallback exists)
+# cabeceras RFC 2047 en los correos de notificación (existe un respaldo base64)
 Recommends: php-mbstring
-# optional gravatar pictures ($arrConfModule['gravatar'])
+# imágenes gravatar opcionales ($arrConfModule['gravatar'])
 Recommends: php-curl
-# notification mails go through /usr/sbin/sendmail -t -i (no PHPMailer)
+# los correos de notificación pasan por /usr/sbin/sendmail -t -i (sin PHPMailer)
 Recommends: postfix
-# Reminder text to speech: picotts.agi when present, else flite (EPEL 10)
-# through issabel-tts.agi of issabelPBX, else festival (not shipped in EL10)
+# Texto a voz de recordatorios: picotts.agi si está presente, si no flite (EPEL 10)
+# mediante issabel-tts.agi de issabelPBX, si no festival (no distribuido en EL10)
 Recommends: flite
 
 Obsoletes: elastix-agenda
@@ -46,15 +46,15 @@ Issabel Module Agenda
 %install
 rm -rf %{buildroot}
 
-# Web modules
+# Módulos web
 mkdir -p %{buildroot}/var/www/html/modules/
 mv modules/address_book %{buildroot}/var/www/html/modules/
 mv modules/calendar     %{buildroot}/var/www/html/modules/
 
-# Contact pictures (written by the web server, which runs as asterisk)
+# Imágenes de contactos (escritas por el servidor web, que se ejecuta como asterisk)
 mkdir -p %{buildroot}/var/www/address_book_images
 
-# Data the %%post scriptlet needs (menu.xml, setup/db)
+# Datos que necesita el scriptlet %%post (menu.xml, setup/db)
 mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv setup/   %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
@@ -71,10 +71,10 @@ pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
-# Add the modules to Issabel menus.
+# Agregar los módulos a los menús de Issabel.
 issabel-menumerge "$pathModule/menu.xml"
 
-# address_book.db and calendar.db (no other installer step is needed)
+# address_book.db y calendar.db (no hace falta ningún otro paso del instalador)
 if [ $1 -eq 1 ]; then #install
     issabel-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update

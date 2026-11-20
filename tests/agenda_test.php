@@ -1,34 +1,34 @@
 <?php
 /*
- * Regression test for the agenda port (address_book + calendar) to PHP 8.5,
- * Asterisk 24 and EL10.
+ * Prueba de regresión del port de la agenda (address_book + calendar) a PHP 8.5,
+ * Asterisk 24 y EL10.
  *
  * Covered:
- *  - AMI: click-to-call Originate and transfer Redirect shapes (bridged peer
- *    found with CoreShowChannels), hostile Exten/Channel/CallerID refused,
- *    cidname DBPut without line breaks, connection through 127.0.0.1/admin.
- *  - CSRF: session token checks for the address book actions, the TTS test
- *    call (POST only) and the session-authenticated REST requests.
- *  - Reminder destination policy: only extensions of the devices table, for
- *    new reminders, stored ones and the TTS test call.
- *  - Call files: written next to the spool, mtime kept, renamed into
- *    outgoing, no quotes or line breaks from the TTS text.
- *  - Mailer: header injection refused, MIME attachment, sendmail argv.
- *  - CSV export quoting and formula guard; MicroSIP directory scope;
- *    voicemail.conf parsing bounds; iCal SUMMARY escaping.
- *  - PHP 8: core_* and SOAP_* classes load and their constructors run.
+ *  - AMI: formas de Originate (click-to-call) y Redirect (transferencia) (par puenteado
+ *    encontrado con CoreShowChannels), Exten/Channel/CallerID hostiles rechazados,
+ *    cidname DBPut sin saltos de línea, conexión mediante 127.0.0.1/admin.
+ *  - CSRF: verificaciones del token de sesión para las acciones de la libreta de direcciones, la llamada
+ *    de prueba de TTS (solo POST) y las peticiones REST autenticadas por sesión.
+ *  - Política de destino de recordatorios: solo extensiones de la tabla devices, para
+ *    recordatorios nuevos, almacenados y la llamada de prueba de TTS.
+ *  - Archivos de llamada: escritos junto al spool, mtime conservado, renombrados a
+ *    outgoing, sin comillas ni saltos de línea del texto TTS.
+ *  - Mailer: inyección de cabeceras rechazada, adjunto MIME, argv de sendmail.
+ *  - Comillado de la exportación CSV y protección de fórmulas; alcance del directorio MicroSIP;
+ *    límites del análisis de voicemail.conf; escape de SUMMARY en iCal.
+ *  - PHP 8: las clases core_* y SOAP_* se cargan y sus constructores se ejecutan.
  *
- * AGI_AsteriskManager and paloDB are replaced by fakes, index.php functions
- * are extracted with token_get_all(), and the framework libraries come from
- * the framework checkout next to this repository: no Issabel, Asterisk or
- * database installation is needed.
+ * AGI_AsteriskManager y paloDB se reemplazan por simulaciones, las funciones de index.php
+ * se extraen con token_get_all(), y las bibliotecas del framework provienen de
+ * la copia del framework junto a este repositorio: no se necesita instalación de Issabel, Asterisk ni
+ * de base de datos.
  *
- * Usage: php tests/agenda_test.php
- *        AGENDA_REPO=<other checkout> php tests/agenda_test.php   (test another tree)
- *        AGENDA_FRAMEWORK=<framework html dir> php tests/agenda_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Uso: php tests/agenda_test.php
+ *        AGENDA_REPO=<otra copia> php tests/agenda_test.php   (probar otro árbol)
+ *        AGENDA_FRAMEWORK=<directorio html del framework> php tests/agenda_test.php
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -53,7 +53,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de verificaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -67,7 +67,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+/* Código fuente de una función de nivel superior de $file (de la palabra clave a la llave de cierre), o NULL. */
 function extract_function($file, $name)
 {
     if (!is_file($file)) return NULL;
@@ -93,7 +93,7 @@ function extract_function($file, $name)
     return NULL;
 }
 
-/* Define the named functions of $file in this process; FALSE when one is missing. */
+/* Define las funciones indicadas de $file en este proceso; FALSE cuando falta alguna. */
 function load_functions($file, array $names)
 {
     $ok = TRUE;
@@ -110,7 +110,7 @@ function load_functions($file, array $names)
     return $ok;
 }
 
-/* Require $file when it exists; a failed check otherwise. */
+/* Incluye $file cuando existe; en caso contrario, una verificación fallida. */
 function require_if($file)
 {
     if (!is_file($file)) {
@@ -124,13 +124,13 @@ function require_if($file)
 /* ----------------------------------------------------------------- fakes */
 
 $ami_connect_ok = TRUE;
-$ami_log = array();       // connect lines
-$ami_actions = array();   // array(action, parameters) of every request sent
-$ami_channels = array();  // CoreShowChannel events to report
-$ami_events = array();    // queued events for wait_response()
-$ami_db = array();        // astdb 'FAMILY/key' => value
+$ami_log = array();       // líneas de conexión
+$ami_actions = array();   // array(action, parameters) de cada petición enviada
+$ami_channels = array();  // eventos CoreShowChannel a informar
+$ami_events = array();    // eventos en cola para wait_response()
+$ami_db = array();        // astdb 'FAMILY/key' => valor
 
-// Stands in for issabelPBX's /var/lib/asterisk/agi-bin/phpagi-asmanager.php
+// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de issabelPBX
 class AGI_AsteriskManager
 {
     public $socket = NULL;
@@ -148,7 +148,7 @@ class AGI_AsteriskManager
         $GLOBALS['ami_actions'][] = array($action, $parameters);
         if (strcasecmp($action, 'CoreShowChannels') == 0) {
             $id = isset($parameters['ActionID']) ? $parameters['ActionID'] : '';
-            // an unrelated event first, then the list
+            // primero un evento no relacionado, luego la lista
             $GLOBALS['ami_events'] = array(array('Event' => 'Newchannel', 'Channel' => 'PJSIP/9-1'));
             foreach ($GLOBALS['ami_channels'] as $c)
                 $GLOBALS['ami_events'][] = array('Event' => 'CoreShowChannel', 'ActionID' => $id) + $c;
@@ -185,7 +185,7 @@ function ami_action_names()
     return array_map(function ($a) { return $a[0]; }, $GLOBALS['ami_actions']);
 }
 
-/* TRUE when no value of any AMI request contains a line break. */
+/* TRUE cuando ningún valor de ninguna petición AMI contiene un salto de línea. */
 function ami_values_clean()
 {
     foreach ($GLOBALS['ami_actions'] as $a)
@@ -194,7 +194,7 @@ function ami_values_clean()
     return TRUE;
 }
 
-// Stands in for paloDB: devices table, recorded queries, canned rows
+// Sustituye a paloDB: tabla devices, consultas registradas, filas predefinidas
 class FakeDB
 {
     public $connStatus = FALSE;
@@ -239,13 +239,13 @@ if (!is_dir($framework)) {
 
 $scratch = sys_get_temp_dir().'/agenda-test-'.bin2hex(random_bytes(6));
 mkdir($scratch, 0700);
-/* flite TTS stand-ins (calendarutils.lib.php honours earlier definitions) */
+/* sustitutos de TTS con flite (calendarutils.lib.php respeta las definiciones previas) */
 file_put_contents("$scratch/flite", "#!/bin/sh\nexit 0\n"); chmod("$scratch/flite", 0755);
 file_put_contents("$scratch/issabel-tts.agi", "");
 define('CALENDAR_FLITE', "$scratch/flite");
 define('CALENDAR_TTS_AGI', "$scratch/issabel-tts.agi");
-/* picotts.agi ships with the issabelPBX announcement module, pico2wave is not
- * packaged for EL10: the AGI alone must not select picotts (silent calls) */
+/* picotts.agi se incluye con el módulo announcement de issabelPBX; pico2wave no está
+ * empaquetado para EL10: el AGI por sí solo no debe seleccionar picotts (llamadas silenciosas) */
 file_put_contents("$scratch/picotts.agi", "");
 define('CALENDAR_PICOTTS_AGI', "$scratch/picotts.agi");
 define('CALENDAR_PICO2WAVE', "$scratch/no-pico2wave");
@@ -259,7 +259,7 @@ register_shutdown_function(function () use ($scratch) {
     rmdir($scratch);
 });
 
-// Document root: framework libs + these modules; stub configuration
+// Raíz de documentos: bibliotecas del framework + estos módulos; configuración simulada
 $docroot = "$scratch/html";
 mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
@@ -403,8 +403,8 @@ section('cidname', function () {
     check('cidname: DBDel on delete', ami_action_names() == array('DBDel'));
 });
 
-/* A private contact is one user's own: it must not set (or delete) the
- * incoming caller name every user sees (cidname/<number>, global). */
+/* Un contacto privado es propio de un usuario: no debe establecer (ni borrar) el
+ * nombre del llamante entrante que ven todos los usuarios (cidname/<número>, global). */
 section('cidname private contacts', function () use ($abIndex) {
     if (!load_functions($abIndex, array('setASTDBcidname', 'delASTDBcidname'))) {
         check('cidname helpers loaded', FALSE); return;
@@ -468,7 +468,7 @@ section('csrf', function () use ($abIndex, $calIndex) {
     $_POST = array('agenda_csrf' => $token);
     check('csrf: previewtts POST with token accepted', is_null(calendarPreviewGuard()));
 
-    // REST: browser session needs the header, Basic-auth API clients do not
+    // REST: la sesión del navegador necesita la cabecera, los clientes de API con Basic no
     $_POST = array();
     $_SESSION = array('agenda_csrf' => $token);
     check('csrf: REST without a GUI session (HTTP Basic) is not affected', agendaRestCsrfValid() === TRUE);
@@ -482,7 +482,7 @@ section('csrf', function () use ($abIndex, $calIndex) {
     $_SESSION = array();
 });
 
-/* ------------------------------------------------- reminder destinations */
+/* ------------------------------------------------- destinos de recordatorio */
 
 section('reminder policy', function () use ($scratch) {
     $db = new FakeDB();
@@ -511,7 +511,7 @@ section('reminder policy', function () use ($scratch) {
     $ev->asignarRecordatorio('102', 'hello', 10);
     check('policy: a reminder to another internal extension is accepted', $ev->reminder_callnum === '102');
 
-    // TTS test call
+    // llamada de prueba de TTS
     ami_reset(array(), array('DEVICE/101/dial' => 'PJSIP/101', 'AMPUSER/101/cidname' => 'Alice'));
     $msg = previewTTS('5551234', 'hello', $db);
     check('preview: external number refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
@@ -519,8 +519,8 @@ section('reminder policy', function () use ($scratch) {
     check('preview: hostile number refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
     $msg = previewTTS('101', "hi\r\nAction: Command", $db);
     check('preview: text with line breaks refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
-    // AMI splits Variable headers and application data on commas: TTS text
-    // must never become extra variables or dialplan function writes
+    // AMI separa las cabeceras Variable y los datos de la aplicación por comas: el texto TTS
+    // nunca debe convertirse en variables adicionales ni en escrituras de funciones del dialplan
     check('preview: Festival data has no argument separators',
         function_exists('calendarTtsAppData') && calendarTtsAppData('Festival', 'hi,CALLERID(num)=5551234|x') === 'hi CALLERID(num)=5551234 x');
     check('preview: picotts data keeps the text quoted without commas',
@@ -536,7 +536,7 @@ section('reminder policy', function () use ($scratch) {
     check('preview: no Variable header built from the TTS text', strpos($src, '"TTS=$tts"') === FALSE);
 });
 
-/* --------------------------------------------------------------- call files */
+/* --------------------------------------------------------------- archivos de llamada */
 
 section('mail sender', function () {
     check('mail: sender for a single-label hostname is valid',
@@ -570,9 +570,9 @@ section('call files', function () use ($scratch) {
         strpos($c, "Channel: Local/101@from-internal\n") === 0, $c);
     check('callfile: mtime is the call time (10 minutes before the event)',
         is_file($file) && filemtime($file) == $start - 600);
-    /* Festival is not in EL10: with flite and issabel-tts.agi installed the
-     * reminder uses them (it wrote Application: Festival, so a real server's
-     * reminder call had no audio), the same engine as the TTS preview. */
+    /* Festival no está en EL10: con flite e issabel-tts.agi instalados, el
+     * recordatorio los usa (escribía Application: Festival, por lo que la llamada de recordatorio
+     * de un servidor real no tenía audio), el mismo motor que la vista previa de TTS. */
     check('engine: picotts.agi without pico2wave is not used (flite chosen)', function_exists('calendarTtsEngine') && calendarTtsEngine() === 'FLITE');
     check('callfile: flite through issabel-tts.agi when installed (not Festival)',
         strpos($c, "Application: AGI\nData: issabel-tts.agi,\"Hello boss bye\",flite,".base64_encode(CALENDAR_FLITE).",\n") !== FALSE, $c);
@@ -581,7 +581,7 @@ section('call files', function () use ($scratch) {
     $left = glob("$scratch/spool/tmp/*");
     check('callfile: no temporary file left behind', is_array($left) && count($left) == 0, implode(', ', (array)$left));
 
-    // a reminder stored before the policy (external number) is not recreated
+    // un recordatorio almacenado antes de la política (número externo) no se vuelve a crear
     $old = new paloSantoCalendarEvent(new FakeDB(), 5, "$scratch/tpl", "$scratch/spool/outgoing", array(
         'id' => 8, 'uid' => 5, 'starttime' => date('Y-m-d H:i', $start), 'endtime' => date('Y-m-d H:i', $start + 3600),
         'subject' => 'Old', 'description' => '', 'color' => '#3366CC', 'eventtype' => 1,
@@ -644,7 +644,7 @@ section('mailer', function () use ($scratch) {
         $m->send('noreply@pbx.example', 'PBX', "x@y.z\nBcc: a@b.c", '', 'S', 'B') === FALSE);
 });
 
-/* -------------------------------------------------------------- CSV export */
+/* -------------------------------------------------------------- exportación CSV */
 
 section('csv export', function () use ($abIndex) {
     if (!load_functions($abIndex, array('addressBookCsvHeader', 'addressBookCsv'))) return;
@@ -700,7 +700,7 @@ section('voicemail emails', function () use ($scratch) {
     check('voicemail: missing file → empty list', $ab->getMailsFromVoicemail("$scratch/none.conf") === array());
 });
 
-/* --------------------------------------------------- PHP 8 class loading */
+/* --------------------------------------------------- carga de clases de PHP 8 */
 
 section('constructors', function () use ($docroot, $modules) {
     $cases = array(
@@ -708,9 +708,9 @@ section('constructors', function () use ($docroot, $modules) {
         'SOAP_Calendar' => "$modules/calendar/scenarios/SOAP_Calendar.class.php",
     );
     foreach ($cases as $class => $file) {
-        // a class that does not compile on PHP 8 is a fatal error: own process
-        // warnings from the framework itself (no /etc/amportal.conf on a
-        // development machine) are not counted, only those of this module
+        // una clase que no compila en PHP 8 es un error fatal: proceso propio
+        // las advertencias del propio framework (sin /etc/amportal.conf en una
+        // máquina de desarrollo) no se cuentan, solo las de este módulo
         $code = 'error_reporting(E_ALL); $w = array(); $fw = realpath($argv[3]);'.
             'set_error_handler(function ($n, $s, $f, $l) use (&$w, $fw) { if (strpos(realpath($f) ?: $f, $fw) === 0) return true;'.
             ' $w[] = "$s at ".basename($f).":$l"; return true; });'.

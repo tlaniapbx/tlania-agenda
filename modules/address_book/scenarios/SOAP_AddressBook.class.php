@@ -25,22 +25,22 @@ $root = $_SERVER["DOCUMENT_ROOT"];
 require_once("$root/modules/address_book/libs/core.class.php");
 
 /*
- * The SOAP operations take one $request object, while core_AddressBook (also
- * used by the REST resources) takes the parameters one by one. PHP 8 refuses
- * overrides with incompatible signatures, so this class wraps a
- * core_AddressBook instead of extending it; the SOAP operations are unchanged.
+ * Las operaciones SOAP reciben un objeto $request, mientras que core_AddressBook (usado también
+ * por los recursos REST) recibe los parámetros uno por uno. PHP 8 rechaza
+ * sobrescrituras con firmas incompatibles, por lo que esta clase envuelve un
+ * core_AddressBook en lugar de extenderlo; las operaciones SOAP no cambian.
  */
 class SOAP_AddressBook
 {
     /**
-     * SOAP Server Object
+     * Objeto del servidor SOAP
      *
      * @var object
      */
     private $objSOAPServer;
 
     /**
-     * Address book implementation
+     * Implementación de la libreta de direcciones
      *
      * @var core_AddressBook
      */
@@ -49,7 +49,7 @@ class SOAP_AddressBook
     /**
      * Constructor
      *
-     * @param  object   $objSOAPServer     SOAP Server Object
+     * @param  object   $objSOAPServer     Objeto del servidor SOAP
      */
     public function __construct($objSOAPServer)
     {
@@ -58,9 +58,9 @@ class SOAP_AddressBook
     }
 
     /**
-     * Static function that calls to the function getFP of core_AddressBook
+     * Función estática que llama a la función getFP de core_AddressBook
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Arreglo con la definición de los puntos de función.
      */
     public static function getFP()
     {
@@ -79,15 +79,15 @@ class SOAP_AddressBook
     }
 
     /**
-     * Function that implements the SOAP call to see the address book of User Logon SOAP service. The address book has an internal part
-     * that is a list of available extensions, and an external part that resides in SQLITE database managed by Issabel. If an
-     * error exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para ver la libreta de direcciones del usuario autenticado del servicio SOAP. La libreta de direcciones tiene una parte interna
+     * que es una lista de extensiones disponibles, y una parte externa que reside en una base de datos SQLITE administrada por Issabel. Si
+     * ocurre un error se lanza un SOAP fault
      *
      * @param mixed    $request:
      *                      addressBookType {internal, external}
      *                      offset (optional): positiveInteger
      *                      limit (optional): positiveInteger
-     * @return mixed   Array with the information of the contact list (address book).
+     * @return mixed   Arreglo con la información de la lista de contactos (libreta de direcciones).
      */
     public function listAddressBook($request)
     {
@@ -99,14 +99,14 @@ class SOAP_AddressBook
     }
 
     /**
-     * Function that implements the SOAP call to add a new contact to the external address book. If an error exists a SOAP fault is    * thrown
+     * Función que implementa la llamada SOAP para agregar un nuevo contacto a la libreta de direcciones externa. Si ocurre un error se lanza un SOAP fault    * (excepción)
      *
      * @param mixed    $request:
-     *                      phone:      phone number of new contact
-     *                      first_name: First Name of the contact
-     *                      last_name:  Last Name of the contact
-     *                      email:      Email of the contact
-     * @return mixed   Array with boolean data, true if was successful or false if an error exists
+     *                      phone:      número de teléfono del nuevo contacto
+     *                      first_name: Nombre del contacto
+     *                      last_name:  Apellido del contacto
+     *                      email:      Correo del contacto
+     * @return mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function addAddressBookContact($request)
     {
@@ -118,11 +118,11 @@ class SOAP_AddressBook
     }
 
     /**
-     * Function that implements the SOAP call to remove a contact from the external address book. If an error exists a SOAP fault is   * thrown
+     * Función que implementa la llamada SOAP para eliminar un contacto de la libreta de direcciones externa. Si ocurre un error se lanza un SOAP fault   * (excepción)
      * 
      * @param   mixed   $request:
-     *                      id: ID of the contact to remove
-     * @return  mixed   Array with boolean data, true if was successful or false if an error exists
+     *                      id: ID del contacto a eliminar
+     * @return  mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function delAddressBookContact($request)
     {

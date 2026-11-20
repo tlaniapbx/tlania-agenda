@@ -27,7 +27,7 @@ $arrConfModule['module_name'] = 'address_book';
 $arrConfModule['templates_dir'] = 'themes';
 $arrConfModule['dsn_conn_database'] = "sqlite3:///$arrConf[issabel_dbdir]/address_book.db";
 $arrConfModule['dsn_conn_database2'] = "sqlite3:///$arrConf[issabel_dbdir]/acl.db";
-// Fetch missing contact pictures from gravatar.com (sends a hash of the
-// contact email to an external service, 3 second timeout). Off by default.
+// Obtiene las imágenes de contacto faltantes desde gravatar.com (envía un hash del
+// correo del contacto a un servicio externo, tiempo de espera de 3 segundos). Desactivado por defecto.
 $arrConfModule['gravatar'] = false;
 ?>

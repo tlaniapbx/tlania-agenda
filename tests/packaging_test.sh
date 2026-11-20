@@ -1,8 +1,8 @@
 #!/bin/bash
-# Static packaging and source checks for issabel-agenda on EL10 (AlmaLinux 10,
+# Comprobaciones estáticas de empaquetado y fuentes de issabel-agenda en EL10 (AlmaLinux 10,
 # dnf, PHP 8.5, Asterisk 24).
-# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
-#        AGENDA_REPO=<other checkout> bash tests/packaging_test.sh
+# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
+#        AGENDA_REPO=<otra copia> bash tests/packaging_test.sh
 set -u
 
 REPO=${AGENDA_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -13,19 +13,19 @@ CAL=$REPO/modules/calendar
 fails=0
 pass() { echo "PASS: $*"; }
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS when the command succeeds
+# check "description" command...: PASS cuando el comando tiene éxito
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS when the command fails (pattern absent)
+# refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
 
-# Spec without %changelog (history may mention removed things).
+# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
 BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Scriptlets only (%pre, %post, %preun, ...), up to %files.
+# Solo scriptlets (%pre, %post, %preun, ...), hasta %files.
 SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# %files section only.
+# Solo la sección %files.
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 
-# --- spec: dependencies ---
+# --- spec: dependencias ---
 refute "spec: no php-PHPMailer (not packaged for EL10)" grep -Eiq '^Requires(\([a-z,]+\))?:.*PHPMailer' <<<"$BODY"
 refute "spec: festival is not a hard dependency" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*festival' <<<"$BODY"
 check "spec: flite recommended (festival is not in EL10)" grep -Eq '^Recommends:[[:space:]]*flite' <<<"$BODY"
@@ -70,7 +70,7 @@ refute "setup: no installer.php left" test -e "$REPO/setup/installer.php"
 # --- menu.xml ---
 check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
 
-# --- module sources ---
+# --- módulos fuente ---
 refute "module: no PHP4-style constructors" grep -Eq 'function[[:space:]]+(core_AddressBook|core_Calendar|SOAP_AddressBook|SOAP_Calendar)[[:space:]]*\(' \
     "$AB/libs/core.class.php" "$CAL/libs/core.class.php" \
     "$AB/scenarios/SOAP_AddressBook.class.php" "$CAL/scenarios/SOAP_Calendar.class.php"
@@ -94,9 +94,9 @@ for f in "$AB/themes/default/js/javascript.js" "$CAL/themes/default/js/javascrip
     if command -v node >/dev/null 2>&1; then check "node --check ${f#"$REPO"/}" node --check "$f"; fi
 done
 
-# %pre stores the previous version without a newline (rpm --queryformat);
-# "read -r preversion < file || preversion=''" then lost it and every database
-# update was silently skipped on RPM upgrades (found on a real server).
+# %pre guarda la versión anterior sin salto de línea (rpm --queryformat);
+# "read -r preversion < file || preversion=''" la perdía y cada actualización de base de
+# datos se omitía silenciosamente en las actualizaciones RPM (encontrado en un servidor real).
 pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | head -1)
 pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
 pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"

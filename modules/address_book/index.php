@@ -24,7 +24,7 @@
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include issabel framework
+    //incluir el framework de issabel
     include_once "libs/paloSantoGrid.class.php";
     include_once "libs/paloSantoValidar.class.php";
     include_once "libs/paloSantoConfig.class.php";
@@ -33,7 +33,7 @@ function _moduleContent(&$smarty, $module_name)
     include_once "libs/paloSantoACL.class.php";
     include_once "libs/paloSantoJSON.class.php";
 
-    //include module files
+    //incluir los archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoAdressBook.class.php";
     include_once "modules/$module_name/libs/agendaSecurity.lib.php";
@@ -42,18 +42,18 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
     $smarty->assign('MODULE_NAME', $module_name);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    // AMI is reached through agendaAmiConnect() (127.0.0.1, admin, obtenerClaveAMIAdmin())
+    // AMI se alcanza mediante agendaAmiConnect() (127.0.0.1, admin, obtenerClaveAMIAdmin())
     $dsn_agi_manager = NULL;
 
     //solo para obtener los devices (extensiones) creadas.
@@ -63,7 +63,7 @@ function _moduleContent(&$smarty, $module_name)
 
     $action = getAction();
 
-    // Every write and call action must carry the session token (CSRF)
+    // Toda acción de escritura o de llamada debe incluir el token de sesión (CSRF)
     $csrfError = addressBookCsrfGuard($action);
     if (!is_null($csrfError)) {
         if (in_array($action, array('call2phone', 'transfer_call'))) {
@@ -117,7 +117,7 @@ function _moduleContent(&$smarty, $module_name)
             break;
         case 'microsip':
             $pACL = new paloACL($pDB_2);
-            // printed directly (with or without rawmode), as before
+            // se imprime directamente (con o sin rawmode), como antes
             header("Content-type: application/json; charset=utf-8");
             echo addressBookMicrosip($pDB, $dsnAsterisk, $pACL->getIdUser($_SESSION["issabel_user"]));
             $content = '';
@@ -130,8 +130,8 @@ function _moduleContent(&$smarty, $module_name)
     return $content;
 }
 
-/* Error message when $action changes data or places a call without a valid
- * session token, NULL otherwise. */
+/* Mensaje de error cuando $action modifica datos o realiza una llamada sin un
+ * token de sesión válido; NULL en caso contrario. */
 function addressBookCsrfGuard($action)
 {
     if (!in_array($action, array('save', 'commit', 'delete', 'call2phone', 'transfer_call'))) return NULL;
@@ -210,7 +210,7 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2, $dsn_a
                 $directory    = "external";
                 $iduserdb     = $id_user;
 
-                // non admin users can only upload private records
+                // los usuarios no administradores solo pueden subir registros privados
                 if(!$isAdminGroup || !in_array($statusdb, array('isPrivate', 'isPublic'))) {
                     $statusdb = "isPrivate";
                 }
@@ -492,7 +492,7 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
             $exten = pathinfo($pic, PATHINFO_EXTENSION);
             $picture = "/var/www/address_book_images/".basename("{$idt}_Thumbnail.$exten");
 
-            // HTML-escaped and URL-encoded values of this row
+            // valores de esta fila escapados para HTML y codificados para URL
             $id_html  = $h($adress_book['id']);
             $id_url   = $h(rawurlencode((string)$adress_book['id']));
             $type_url = $h(rawurlencode($directory_type));
@@ -532,7 +532,7 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
             $arrTmp[2]  = "<a href='$showLink'>".$h($displayName)."</a>";
             $arrTmp[3]  = $h(($directory_type=='external')?$adress_book['work_phone']:$adress_book['id']);
             $arrTmp[4]  = $h($email);
-            // id and type travel as data attributes, never inside inline JavaScript
+            // id y tipo viajan como atributos data, nunca dentro de JavaScript en línea
             $arrTmp[5]  = "<a href='#' class='agenda-call' data-id='$id_html' data-type='".$h($directory_type)."'><img border=0 src='/modules/$module_name/images/call.png' /></a>";
             $arrTmp[6]  = "<a href='#' class='agenda-transfer' data-id='$id_html' data-type='".$h($directory_type)."'>".$h(_tr("Transfer"))."</a>";
             $arrTmp[7]  = $typeContact;
@@ -573,16 +573,16 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
                                         )
                     );
     $oGrid->addNew("new",_tr("New Contact"));
-    // The filter is rendered inside the grid form: the token goes with delete
+    // El filtro se dibuja dentro del formulario de la rejilla: el token viaja con el borrado
     $oGrid->showFilter(trim($htmlFilter).agendaCsrfInput());
     $contenidoModulo = $oGrid->fetchGrid($arrGrid, $arrData);
     return $contenidoModulo;
 }
 
-/* Incoming-call name lookup (cidname/<number> in the asterisk database).
- * $dsn_agi_manager is unused: AMI is reached through agendaAmiConnect(). */
-/* A private contact belongs to one user: it never sets or deletes the caller
- * name all users see. */
+/* Búsqueda del nombre de llamadas entrantes (cidname/<número> en la base de datos de asterisk).
+ * $dsn_agi_manager no se usa: AMI se alcanza mediante agendaAmiConnect(). */
+/* Un contacto privado pertenece a un solo usuario: nunca establece ni borra el nombre
+ * del llamante que ven todos los usuarios. */
 function delASTDBcidname($dsn_agi_manager, $data) {
     if (!is_array($data) || !isset($data['telefono'])) return;
     if (isset($data['status']) && $data['status'] === 'isPrivate') return;
@@ -789,8 +789,8 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
         $data = array();
         $padress_book = new paloAdressBook($pDB);
 
-        // External contacts are changed only by their owner, internal ones
-        // (extensions) only by administrators
+        // Los contactos externos solo los modifica su propietario; los internos
+        // (extensiones) solo los administradores
         $allowed = ($directory == 'external' || ($directory == 'internal' && $isAdminGroup));
         if ($allowed && ($update || $directory == 'internal'))
             $allowed = (bool)$padress_book->isEditablePublicContact($idPost, $id_user, $directory, $isAdminGroup, $dsnAsterisk);
@@ -810,12 +810,12 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
         if($update && isset($idt) && ctype_digit((string)$idt))
             $idImg = (string)$idt;
         else
-            $idImg = date("YmdHis").'_'.bin2hex(random_bytes(4));   // unique within one second
+            $idImg = date("YmdHis").'_'.bin2hex(random_bytes(4));   // único dentro de un mismo segundo
         //valido el tipo de archivo
         if(isset($pictureUpload) && is_string($pictureUpload) && $pictureUpload != ""){
             $errPicture = NULL;
             $tmpPicture = isset($_FILES['picture']['tmp_name']) ? $_FILES['picture']['tmp_name'] : '';
-            // png or jpeg only, decided from the content; the stored name is generated
+            // solo png o jpeg, decidido a partir del contenido; el nombre almacenado se genera
             $sizeImgUp = is_uploaded_file($tmpPicture) ? getimagesize($tmpPicture) : FALSE;
             $mapExt = array(IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg');
             if (!preg_match('/\.(png|jpe?g)$/iD', $pictureUpload)) {
@@ -1079,9 +1079,9 @@ function view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
 }
 
 /*
- * Number the user asked to call or transfer to: the work phone of an external
- * contact the user may see, or an internal extension of the devices table.
- * NULL (and $error set) when there is none or it is not a dialable number.
+ * Número al que el usuario pidió llamar o transferir: el teléfono de trabajo de un
+ * contacto externo que el usuario puede ver, o una extensión interna de la tabla devices.
+ * NULL (y se establece $error) cuando no hay ninguno o no es un número marcable.
  */
 function addressBookDestination($padress_book, $id_user, $typeContact, $idContact, $dsnAsterisk, &$error)
 {
@@ -1101,7 +1101,7 @@ function addressBookDestination($padress_book, $id_user, $typeContact, $idContac
     return $number;
 }
 
-/* Extension and device (dial, description) of the logged-in user, or NULL. */
+/* Extensión y dispositivo (marcación, descripción) del usuario autenticado, o NULL. */
 function addressBookUserDevice($padress_book, $pACL, $dsnAsterisk, &$error)
 {
     $error = _tr("You don't have extension number associated with user");
@@ -1191,8 +1191,8 @@ function getAction()
 }
 
 /*
- * MicroSIP directory (JSON): the user's own and the public external contacts,
- * plus the PBX extensions. Other users' private contacts are never listed.
+ * Directorio MicroSIP (JSON): los contactos externos propios y públicos del usuario,
+ * más las extensiones de la PBX. Los contactos privados de otros usuarios nunca se listan.
  */
 function addressBookMicrosip($pDB, $dsnAsterisk, $id_user)
 {
@@ -1252,7 +1252,7 @@ function getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB
         ? (isset($contactData['id']) ? $contactData['id'] : 0)
         : (isset($contactData['id_on_address_book_db']) ? $contactData['id_on_address_book_db'] : 0);
 
-    // Stored pictures are always named <id>.<ext> by this module
+    // Las imágenes almacenadas siempre se llaman <id>.<ext> en este módulo
     $pic = (isset($contactData['picture']) && is_string($contactData['picture'])) ? basename($contactData['picture']) : '';
     $typeImage = strtolower(pathinfo($pic, PATHINFO_EXTENSION));
     $image = ($thumbnail=="yes")
@@ -1275,9 +1275,9 @@ function getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB
         return;
     }
 
-    /* Gravatar is opt-in ($arrConfModule['gravatar'] in configs/default.conf.php):
-     * it sends a hash of the contact email to an external service and would
-     * stall the page on a PBX without Internet access. */
+    /* Gravatar es opcional ($arrConfModule['gravatar'] en configs/default.conf.php):
+     * envía un hash del correo del contacto a un servicio externo y bloquearía
+     * la página en una PBX sin acceso a Internet. */
     $image = '';
     if (!empty($arrConf['gravatar']) && isset($contactData['email']) && is_string($contactData['email'])
         && trim($contactData['email']) != '') {
@@ -1288,7 +1288,7 @@ function getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB
     echo ($image == '') ? file_get_contents($imgDefault) : $image;
 }
 
-/* Body of $url, or '' on error, HTTP 404 or after 3 seconds. */
+/* Cuerpo de $url, o '' ante un error, HTTP 404 o pasados 3 segundos. */
 function curl_get_file($url) {
     if (!function_exists('curl_init')) return '';
     $ch = curl_init($url);
@@ -1301,7 +1301,7 @@ function curl_get_file($url) {
     return ($file === false || $httpCode != 200) ? '' : $file;
 }
 
-/* Header row of the address book CSV export (also the import format). */
+/* Fila de encabezado de la exportación CSV de la libreta de direcciones (también es el formato de importación). */
 function addressBookCsvHeader()
 {
     return array("Name", "Last Name", "Work's Phone Number", "Cell Phone Number (SMS)", "Home Phone Number",
@@ -1309,7 +1309,7 @@ function addressBookCsvHeader()
         "Contact person in your Company", "Contact person's current position", "Notes", "Status");
 }
 
-/* CSV export of $contacts (rows of the contact table). */
+/* Exportación CSV de $contacts (filas de la tabla contact). */
 function addressBookCsv(array $contacts)
 {
     $csv = agendaCsvLine(addressBookCsvHeader());
@@ -1370,8 +1370,8 @@ function redimensionarImagen($ruta1,$ruta2,$ancho,$alto)
     $anchoTmp = imagesx($img);
     $altoTmp = imagesy($img);
     if(($ancho > $anchoTmp || $alto > $altoTmp)){
-        // Smaller than the target: not enlarged, but the copy (thumbnail)
-        // must still exist for the caller
+        // Más pequeña que el destino: no se amplía, pero la copia (miniatura)
+        // debe existir de todos modos para el llamante
         return ($ruta1 === $ruta2) || copy($ruta1, $ruta2);
     }
 

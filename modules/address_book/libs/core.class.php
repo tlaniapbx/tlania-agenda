@@ -34,35 +34,35 @@ $arrConf = array_merge($arrConf,$arrConfModule);
 class core_AddressBook
 {
     /**
-     * Description error message
+     * Mensaje de descripción del error
      *
      * @var array
      */
     private $errMsg;
 
     /**
-     * DSN for connection to asterisk database
+     * DSN para la conexión a la base de datos asterisk
      *
      * @var string
      */
     private $_astDSN;
 
     /**
-     * ACL User ID for authenticated user
+     * ID de usuario ACL del usuario autenticado
      *
      * @var integer
      */
     private $_id_user;
 
     /**
-     * Object paloACL
+     * Objeto paloACL
      *
      * @var object
      */
     private $_pACL;
 
     /**
-     * Array that contains a paloDB Object, the key is the DSN of a specific database
+     * Arreglo que contiene un objeto paloDB; la clave es el DSN de una base de datos específica
      *
      * @var array
      */
@@ -82,9 +82,9 @@ class core_AddressBook
     }
 
     /**
-     * Static function that creates an array with all the functional points with the parameters IN and OUT
+     * Función estática que crea un arreglo con todos los puntos funcionales con los parámetros IN y OUT
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Arreglo con la definición de los puntos de función.
      */
     public static function getFP()
     {
@@ -131,9 +131,9 @@ class core_AddressBook
     }
 
     /**
-     * Function that gets the extension of the login user, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que obtiene la extensión del usuario autenticado, que se asume está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  string   extension of the login user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not have an extension     *                   assigned
+     * @return  string   extensión del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no tiene una extensión     *                   asignada
      */
     private function _leerExtension()
     {
@@ -164,10 +164,10 @@ class core_AddressBook
     }
 
     /**
-     * Function that creates, if do not exist in the attribute dbCache, a new paloDB object for the given DSN
+     * Función que crea, si no existe en el atributo dbCache, un nuevo objeto paloDB para el DSN indicado
      *
-     * @param   string   $sDSN   DSN of a specific database
-     * @return  object   paloDB object for the entered database
+     * @param   string   $sDSN   DSN de una base de datos específica
+     * @return  object   objeto paloDB para la base de datos indicada
      */
     private function & _getDB($sDSN)
     {
@@ -178,9 +178,9 @@ class core_AddressBook
     }
 
     /**
-     * Function that creates, if do not exist in the attribute _pACL, a new paloACL object
+     * Función que crea, si no existe en el atributo _pACL, un nuevo objeto paloACL
      *
-     * @return  object   paloACL object
+     * @return  object   objeto paloACL
      */
     private function & _getACL()
     {
@@ -194,9 +194,9 @@ class core_AddressBook
     }
 
     /**
-     * Function that reads the login user ID, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que lee el ID del usuario autenticado, que se asume está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  integer   ACL User ID for authenticated user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not exist
+     * @return  integer   ID de usuario ACL del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no existe
      */
     private function _leerIdUser()
     {
@@ -216,10 +216,10 @@ class core_AddressBook
     }
 
     /**
-     * Function that verifies if the authenticated user is authorized to the passed module.
+     * Función que verifica si el usuario autenticado está autorizado para el módulo indicado.
      *
-     * @param   string   $sModuleName   name of the module to check if the user is authorized
-     * @return  boolean    true if the user is authorized, or false if not
+     * @param   string   $sModuleName   nombre del módulo para el que se verifica la autorización del usuario
+     * @return  boolean    true si el usuario está autorizado, o false si no
      */
     private function _checkUserAuthorized($sModuleName)
     {
@@ -236,11 +236,11 @@ class core_AddressBook
     }
 
     /**
-     * Function that verifies the parameters offset and limit, if offset is not set it will be set to 0
+     * Función que verifica los parámetros offset y limit; si offset no está definido se establece en 0
      *
-     * @param   integer   $offset   value of offset passed by reference
-     * @param   integer   $limit    value of limit passed by reference
-     * @return  mixed    true if both parameters are correct, or NULL if an error exists
+     * @param   integer   $offset   valor de offset pasado por referencia
+     * @param   integer   $limit    valor de limit pasado por referencia
+     * @return  mixed    true si ambos parámetros son correctos, o NULL si ocurre un error
      */
     private function _checkOffsetLimit(&$offset,&$limit)
     {
@@ -264,12 +264,12 @@ class core_AddressBook
     }
 
     /**
-     * Functional point that consults the address book of the authenticated user. The address book has an intern part that is the list * of available extensions, and an extern part that resides in a SQLITE database managed by Issabel
+     * Punto funcional que consulta la libreta de direcciones del usuario autenticado. La libreta de direcciones tiene una parte interna que es la lista * de extensiones disponibles, y una parte externa que reside en una base de datos SQLITE administrada por Issabel
      *
-     * @param   string    $addressBookType    Can be 'internal' or 'external'
-     * @param   integer   $offset             (Optional) start of records or 0 if omitted
-     * @param   integer   $limit              (Optional) limit records or all if omitted
-     * @return  array     Array with the information of the contact list (address book).
+     * @param   string    $addressBookType    Puede ser 'internal' o 'external'
+     * @param   integer   $offset             (Opcional) inicio de los registros, o 0 si se omite
+     * @param   integer   $limit              (Opcional) límite de registros, o todos si se omite
+     * @return  array     Arreglo con la información de la lista de contactos (libreta de direcciones).
      */
     function listAddressBook($addressBookType, $offset, $limit, $id_contact=NULL)
     {
@@ -390,13 +390,13 @@ class core_AddressBook
     }
 
     /**
-     * Functional point that add a new contact to the external address book of the authenticated user
+     * Punto funcional que agrega un nuevo contacto a la libreta de direcciones externa del usuario autenticado
      *
-     * @param   integer   $phone            Can be 'internal' or 'external'
-     * @param   string    $first_name       (Optional) First name of the new contact
-     * @param   string    $last_name        (Optional) Last name of the new contact
-     * @param   string    $email            (Optional) Email of the new contact
-     * @return  boolean   True if the contact was successfully added, or false if an error exists
+     * @param   integer   $phone            Puede ser 'internal' o 'external'
+     * @param   string    $first_name       (Opcional) Nombre del nuevo contacto
+     * @param   string    $last_name        (Opcional) Apellido del nuevo contacto
+     * @param   string    $email            (Opcional) Correo del nuevo contacto
+     * @return  boolean   True si el contacto se agregó correctamente, o false si ocurre un error
      */
     function addAddressBookContact($phone, $first_name, $last_name, $email, $getIdInserted=FALSE, $address=NULL, $company=NULL, $notes=NULL, $status=NULL, $cell_phone=NULL, $home_phone=NULL, $fax1=NULL, $fax2=NULL, $province=NULL, $city=NULL, $company_contact=NULL, $contact_rol=NULL, $picture=NULL)
     {
@@ -544,9 +544,9 @@ class core_AddressBook
             $this->errMsg["cn"] = get_class($this);
             return false;
         }
-        /* Internal entries are the PBX extensions: they are not stored in the
-         * contact table, and the update below would write directory='external'
-         * over the contact that happens to have the extension's id */
+        /* Las entradas internas son las extensiones de la PBX: no se almacenan en la
+         * tabla contact, y la actualización siguiente escribiría directory='external'
+         * sobre el contacto que casualmente tiene el id de la extensión */
         if ($addressBookType == 'internal') {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
@@ -567,7 +567,7 @@ class core_AddressBook
         if (is_null($id_user)) return false;
 
 	$contactData = $addressBook->contactData($id,$id_user,$addressBookType, $isAdminGroup, $this->_astDSN);
-	// Only the owner may change an external contact (public ones included)
+	// Solo el propietario puede modificar un contacto externo (incluidos los públicos)
 	if(!is_array($contactData) || count($contactData) == 0
 	    || !$addressBook->isEditablePublicContact($id, $id_user, $addressBookType, $isAdminGroup, $this->_astDSN)){
 	    $this->errMsg["fc"] = 'PARAMERROR';
@@ -700,10 +700,10 @@ class core_AddressBook
     }
 
     /**
-     * Functional point that deletes a contact of the external address book of the authenticated user
+     * Punto funcional que elimina un contacto de la libreta de direcciones externa del usuario autenticado
      *
-     * @param   integer   $id            ID of the contact to be deleted
-     * @return  boolean   True if the contact was successfully deleted, or false if an error exists
+     * @param   integer   $id            ID del contacto a eliminar
+     * @return  boolean   True si el contacto se eliminó correctamente, o false si ocurre un error
      */
     function delAddressBookContact($id)
     {
@@ -826,9 +826,9 @@ class core_AddressBook
 
     /**
      * 
-     * Function that returns the error message
+     * Función que devuelve el mensaje de error
      *
-     * @return  string   Message error if had an error.
+     * @return  string   Mensaje de error si hubo un error.
      */
     public function getError()
     {

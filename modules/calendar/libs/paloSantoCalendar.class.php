@@ -48,8 +48,8 @@ class paloSantoCalendar
     private $_calldir;
 
     /**
-     * Optional callable($callnum): TRUE when a reminder may call that number
-     * (the module allows only internal extensions, see core_Calendar).
+     * Callable opcional($callnum): TRUE cuando un recordatorio puede llamar a ese número
+     * (el módulo permite solo extensiones internas, véase core_Calendar).
      */
     public $reminderValidator = NULL;
 
@@ -229,7 +229,7 @@ class paloSantoCalendarEvent
     private $_tpldir = NULL;
     private $_calldir = NULL;
 
-    /** See paloSantoCalendar::$reminderValidator */
+    /** Véase paloSantoCalendar::$reminderValidator */
     public $reminderValidator = NULL;
 
     /**
@@ -311,7 +311,7 @@ class paloSantoCalendarEvent
             return date(CALENDAR_DATE_FORMAT, $this->$s);
         }
         if ($s == 'ical_title') {
-            // RFC 5545 TEXT: one line, backslash, semicolon and comma escaped
+            // RFC 5545 TEXT: una línea, con barra invertida, punto y coma y coma escapados
             return str_replace(array('\\', ';', ',', "\r\n", "\n", "\r"),
                 array('\\\\', '\\;', '\\,', '\\n', '\\n', '\\n'), (string)$this->_title);
         }
@@ -543,7 +543,7 @@ SQL_UPDATE_EVENT;
     private function _crearArchivosLlamadaEventoPeriodico()
     {
         if (is_null($this->_reminder_callnum)) return;
-        // Stored before the destination policy existed: never call it again
+        // Almacenado antes de que existiera la política de destinos: nunca volver a llamarlo
         if (!is_null($this->reminderValidator)
             && !call_user_func($this->reminderValidator, $this->_reminder_callnum)) return;
 
@@ -620,15 +620,15 @@ SQL_UPDATE_EVENT;
 
         $plang = isset($picolang[$lang])?$picolang[$lang]:'en-EN';
 
-        // Text to speech argument: no quotes, backslashes, line breaks or
-        // application argument separators (commas, pipes)
+        // Argumento de texto a voz: sin comillas, barras invertidas, saltos de línea ni
+        // separadores de argumentos de la aplicación (comas, pipes)
         $tts = trim(preg_replace('/[\x00-\x1F\x7F"\\\\,|]+/', ' ', (string)$this->_reminder_tts));
         $callnum = $this->_reminder_callnum;
         $sCallerID = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $sCallerID);
 
-        // same engine choice as the TTS preview (calendarTtsEngine()); before
-        // this, a reminder without picotts always used Festival, which EL10
-        // does not ship, so the call had no audio although flite was installed
+        // misma elección de motor que la vista previa de TTS (calendarTtsEngine()); antes de
+        // esto, un recordatorio sin picotts siempre usaba Festival, que EL10
+        // no incluye, por lo que la llamada no tenía audio aunque flite estuviera instalado
         $engine = calendarTtsEngine();
         if ($engine === 'AGI') {
             $sAplicacion = "Application: AGI\nData: picotts.agi,\"$tts\",$plang\n";
@@ -644,10 +644,10 @@ SQL_UPDATE_EVENT;
             "WaitTime: 30\n".
             $sAplicacion;
 
-        /* The call file is written next to the spool (same filesystem), its
-         * mtime set to the call time, then renamed into the outgoing
-         * directory: rename() keeps the mtime and Asterisk never sees a
-         * partially written file. */
+        /* El archivo de llamada se escribe junto al spool (mismo sistema de archivos), se ajusta su
+         * mtime a la hora de la llamada y luego se renombra al directorio
+         * outgoing: rename() conserva el mtime y Asterisk nunca ve un
+         * archivo escrito parcialmente. */
         $sTmpDir = dirname($this->_calldir).'/tmp';
         if (!is_dir($sTmpDir)) @mkdir($sTmpDir, 0750);
         $sNombreTemp = is_dir($sTmpDir) ? tempnam($sTmpDir, 'callfile_') : FALSE;
@@ -693,7 +693,7 @@ SQL_UPDATE_EVENT;
                 $sNombre = $regs[1];
                 $sEmail = $regs[2];
             }
-            // invalid addresses are skipped, as before
+            // las direcciones no válidas se omiten, como antes
             $oMail->send($sRemitente, $sNombreUsuario, $sEmail, $sNombre, $sAsunto,
                 $sContenidoCorreo, array(array(
                     'name' => 'icalout.ics', 'type' => 'text/calendar', 'content' => $sContenidoIcal)));

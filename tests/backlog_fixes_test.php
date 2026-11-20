@@ -1,20 +1,20 @@
 <?php
 /*
- * Regression tests for deferred backlog fixes (agenda-el10.md "Deferred fixes"):
- *  - N1 core_AddressBook::updateContact() refuses the 'internal' book (entries
- *    come from the PBX; the update wrote directory='external' over the contact
- *    with the extension's id).
- *  - N4 REST CSRF: a session-less request is refused when the browser says it
- *    is cross-site (Sec-Fetch-Site) or, without that header, when its Origin is
- *    another host; API clients that send neither header keep working.
- *  - N3 AgendaMailer: a display name with quotes is RFC 2047 encoded instead of
- *    ending up inside a broken quoted-string.
- *  - N5 address book picture ids no longer collide within one second.
+ * Pruebas de regresión de las correcciones pendientes diferidas (agenda-el10.md "Deferred fixes"):
+ *  - N1 core_AddressBook::updateContact() rechaza la libreta 'internal' (las entradas
+ *    vienen de la PBX; la actualización escribía directory='external' sobre el contacto
+ *    con el id de la extensión).
+ *  - N4 CSRF en REST: una petición sin sesión se rechaza cuando el navegador indica que
+ *    es de otro sitio (Sec-Fetch-Site) o, sin esa cabecera, cuando su Origin es
+ *    otro host; los clientes de API que no envían ninguna de las dos cabeceras siguen funcionando.
+ *  - N3 AgendaMailer: un nombre visible con comillas se codifica según RFC 2047 en lugar de
+ *    terminar dentro de un quoted-string roto.
+ *  - N5 los ids de imagen de la libreta de direcciones ya no colisionan dentro de un mismo segundo.
  *
- * Usage: php tests/backlog_fixes_test.php
- *        AGENDA_REPO=<other checkout> php tests/backlog_fixes_test.php
- *        AGENDA_FRAMEWORK=<framework html dir> php tests/backlog_fixes_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ * Uso: php tests/backlog_fixes_test.php
+ *        AGENDA_REPO=<otra copia> php tests/backlog_fixes_test.php
+ *        AGENDA_FRAMEWORK=<directorio html del framework> php tests/backlog_fixes_test.php
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
  */
 
 error_reporting(E_ALL);
@@ -53,8 +53,8 @@ register_shutdown_function(function () use ($scratch) {
 
 /* ------------------------------------------------------------------- N1 */
 
-// Document root: framework libs + this module; core.class.php runs in its own
-// process (framework warnings without /etc/amportal.conf are not ours)
+// Raíz de documentos: bibliotecas del framework + este módulo; core.class.php se ejecuta en su propio
+// proceso (las advertencias del framework sin /etc/amportal.conf no son nuestras)
 $docroot = "$scratch/html";
 mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
@@ -122,7 +122,7 @@ check('N4: Origin "null" without Sec-Fetch-Site refused',
     rest_csrf_case($host + array('HTTP_ORIGIN' => 'null')) === FALSE);
 check('N4: matching Origin without Sec-Fetch-Site accepted',
     rest_csrf_case($host + array('HTTP_ORIGIN' => 'https://PBX.example:8443')) === TRUE);
-// existing behavior: a GUI session still needs the X-CSRF-Token header
+// comportamiento existente: una sesión de la GUI aún necesita la cabecera X-CSRF-Token
 $tok = str_repeat('a', 64);
 check('REST with a GUI session and no header still rejected',
     rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'same-origin'), array('issabel_user' => 'alice', 'agenda_csrf' => $tok)) === FALSE);
@@ -151,7 +151,7 @@ $enc = AgendaMailer::encodeText($long);
 $ok = TRUE;
 foreach (explode("\n", $enc) as $line) if (strlen(ltrim($line)) > 76) $ok = FALSE;
 check('N3: long encoded text folded into words of at most 76 chars', $ok && decode_words($enc) === 'X: '.trim($long), $enc);
-// existing behavior
+// comportamiento existente
 check('plain ASCII display name still quoted as is', AgendaMailer::formatAddress('bob@example.com', 'Bob') === '"Bob" <bob@example.com>');
 check('empty display name still gives a bare address', AgendaMailer::formatAddress('bob@example.com', '') === '<bob@example.com>');
 check('non-ASCII subject still RFC 2047 encoded', decode_words(AgendaMailer::encodeText('Reunión')) === 'X: Reunión');

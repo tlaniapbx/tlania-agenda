@@ -24,27 +24,27 @@
 require_once dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php';
 
 /*
- * Test call that reads $tts to the internal extension $call_to. Returns NULL
- * on success or an error message. $pDBAsterisk (paloDB on the asterisk
- * database) is used to refuse anything but an extension of the devices table.
+ * Llamada de prueba que lee $tts a la extensión interna $call_to. Devuelve NULL
+ * si tiene éxito o un mensaje de error. $pDBAsterisk (paloDB sobre la base de datos
+ * asterisk) se usa para rechazar todo lo que no sea una extensión de la tabla devices.
  */
 /**
- * Application data for the TTS preview. Asterisk splits application
- * arguments (and AMI Variable headers) on commas, so the text loses its
- * argument separators; picotts gets it quoted.
+ * Datos de la aplicación para la vista previa de TTS. Asterisk separa los
+ * argumentos de la aplicación (y las cabeceras Variable de AMI) por comas, por lo que el texto pierde sus
+ * separadores de argumentos; picotts lo recibe entre comillas.
  */
 defined('CALENDAR_FLITE') || define('CALENDAR_FLITE', '/usr/bin/flite');
 defined('CALENDAR_TTS_AGI') || define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/issabel-tts.agi');
 defined('CALENDAR_PICOTTS_AGI') || define('CALENDAR_PICOTTS_AGI', '/var/lib/asterisk/agi-bin/picotts.agi');
 defined('CALENDAR_PICO2WAVE') || define('CALENDAR_PICO2WAVE', '/usr/bin/pico2wave');
 
-/* Text to speech engine for agenda calls: picotts.agi when it and pico2wave are installed, else
- * flite through issabel-tts.agi (festival is not shipped in EL10), else
- * Festival when $festival allows it. Returns 'AGI', 'FLITE', 'Festival' or NULL. */
+/* Motor de texto a voz para las llamadas de la agenda: picotts.agi cuando él y pico2wave están instalados; si no,
+ * flite mediante issabel-tts.agi (festival no se incluye en EL10); si no,
+ * Festival cuando $festival lo permite. Devuelve 'AGI', 'FLITE', 'Festival' o NULL. */
 function calendarTtsEngine($festival = TRUE)
 {
-    // picotts.agi ships with the issabelPBX announcement module; without the
-    // pico2wave engine (not packaged for EL10) it ends silently
+    // picotts.agi se incluye con el módulo announcement de issabelPBX; sin el
+    // motor pico2wave (no empaquetado para EL10) termina en silencio
     if (file_exists(CALENDAR_PICOTTS_AGI) && is_executable(CALENDAR_PICO2WAVE)) return 'AGI';
     if (is_executable(CALENDAR_FLITE) && file_exists(CALENDAR_TTS_AGI)) return 'FLITE';
     return $festival ? 'Festival' : NULL;
@@ -54,8 +54,8 @@ function calendarTtsAppData($app, $tts, $lang = '')
 {
     $tts = trim(preg_replace('/\s+/', ' ', str_replace(array(',', '|', '"', '\\'), ' ', (string)$tts)));
     if ($app == 'AGI') return "picotts.agi,\"$tts\",".$lang;
-    // issabel-tts.agi (issabelPBX tts module) generates and plays the audio;
-    // its 3rd argument is the base64 engine command
+    // issabel-tts.agi (módulo tts de issabelPBX) genera y reproduce el audio;
+    // su 3er argumento es el comando del motor en base64
     if ($app == 'FLITE') return "issabel-tts.agi,\"$tts\",flite,".base64_encode(CALENDAR_FLITE).',';
     return $tts;
 }
@@ -75,8 +75,8 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     $tts = trim(str_replace(array('"', '\\'), ' ', $tts));
     if ($tts === '') return _tr('error_recording');
 
-    // Text to speech engine: picotts.agi when installed, else flite through
-    // issabel-tts.agi (festival is not shipped in EL10), else festival
+    // Motor de texto a voz: picotts.agi cuando está instalado; si no, flite mediante
+    // issabel-tts.agi (festival no se incluye en EL10); si no, festival
     $engine = calendarTtsEngine(FALSE);
     if ($engine === 'AGI') {
         $app = 'AGI';
@@ -116,7 +116,7 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     return NULL;
 }
 
-/* picotts language for the GUI language */
+/* idioma de picotts para el idioma de la GUI */
 function calendarPicoLanguage()
 {
     $picolang = array('en' => 'en-EN', 'es' => 'es-ES', 'fr' => 'fr-FR', 'it' => 'it-IT', 'de' => 'de-DE');
@@ -130,7 +130,7 @@ function searchCalendarContacts($search, $issabeluser)
     $response = array();
 
     // Obtener ID de ACL del usuario, dado el nombre de usuario
-    // paloACL takes its DB by reference: pass a variable (PHP 8 notice)
+    // paloACL recibe su DB por referencia: pasar una variable (aviso de PHP 8)
     $pDBACL = new paloDB($arrConf['issabel_dsn']['acl']);
     $pACL = new paloACL($pDBACL);
     $id_user = $pACL->getIdUser($issabeluser);
@@ -162,7 +162,7 @@ SQL_BUSCAR;
     return $response;
 }
 
-/* TRUE when the festival server (festival.service of issabel-pbx) runs. */
+/* TRUE cuando el servidor festival (festival.service de issabel-pbx) está en ejecución. */
 function isFestivalActive()
 {
     $pipes = NULL;
