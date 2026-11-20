@@ -6,9 +6,9 @@
  |___|___/___/\__,_|_.__/ \___|_|
 ```
 
-Issabel is an open source distribution and GUI for Unified Communications systems forked from Elastix&copy;
+Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
 
-It uses the [Asterisk©](http://www.asterisk.org/ "Asterisk Home Page") open source PBX software as its core.
+Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
 
 Agenda
 ----
@@ -80,3 +80,10 @@ Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). El ca
 - Recordatorios por llamada: usan flite (vía `issabel-tts.agi`) cuando está instalado, igual que la prueba de voz; antes siempre usaban Festival, que EL10 no trae, y la llamada salía sin audio.
 - RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
 - Agenda: un contacto privado ya no cambia ni borra el nombre de llamada entrante que ven todos (`cidname/<número>`).
+
+Créditos y licencia
+----
+
+Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver la etiqueta `License` del paquete y las cabeceras de cada archivo).
+
+La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).

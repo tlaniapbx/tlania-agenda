@@ -102,28 +102,28 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-11
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11
 - Address book: a private contact no longer sets or deletes the incoming
   caller name every user sees (cidname/<number>).
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-10
 - %post reads the previous version written by %pre without a newline: it
   was lost and database updates were skipped on every RPM upgrade.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-9
 - Calendar reminder calls use the same text-to-speech engine as the preview:
   flite through issabel-tts.agi when installed (they always used Festival,
   which EL10 does not ship, so the reminder call had no audio). picotts is
   chosen only with pico2wave installed: picotts.agi alone (shipped by the
   issabelPBX announcement module) ended silently.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-8
 - jQuery 3: calendar works with jQuery 3.7.1 and jQuery UI 1.14
   (FullCalendar 1.6.4 and bootstrap-datetimepicker patched for removed APIs,
   reminder checkboxes use checkboxradio, JSON.parse instead of $.parseJSON).
 - Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-7
 - address_book REST: session-less browser requests that are cross-site or
   same-site (Sec-Fetch-Site), or carry a foreign Origin, are refused (CSRF
   with cached Basic credentials); internal entries cannot be updated
@@ -131,15 +131,15 @@ fi
 - calendar mail: display names are RFC 2047 encoded-words (quoted ASCII
   names were emitted as broken quoted-strings).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-6
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-6
 - Reminder text to speech uses flite through issabel-tts.agi when picotts is
   missing (festival is not shipped in EL10); Recommends: flite.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-5
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
 - Drop imagedestroy() calls (deprecated on PHP 8.5, no-op since PHP 8.0);
   accept top-level domains longer than four letters in reminder emails.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-4
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-4
 - Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: no php-PHPMailer (mails
   through sendmail -t -i, RFC 2047/MIME headers), festival only
   recommended, no /tmp/new_module copy nor root-run installer, escaped rpm
