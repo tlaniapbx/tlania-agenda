@@ -53,7 +53,13 @@ check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge
 check "spec: %post installs and updates the databases" grep -Eq 'tlania-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
 check "spec: release bumped with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-check "spec: Release 12" grep -Eq '^Release:[[:space:]]*12$' "$SPEC"
+# D5: the renamed package replaces the package of the old name on upgrade
+check "spec: Release 13" grep -Eq '^Release:[[:space:]]*13$' <<<"$BODY"
+check "spec: Obsoletes issabel-agenda < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-agenda < %\{version\}-%\{release\}' <<<"$BODY"
+check "spec: Provides issabel-agenda = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-agenda = %\{version\}-%\{release\}' <<<"$BODY"
+check "spec: changelog entry for 5.0.0-13" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-13$' "$SPEC"
+check "spec: changelog rename entry text" \
+    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 1.0." "$SPEC"
 
 # --- spec: %files ---
 refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"

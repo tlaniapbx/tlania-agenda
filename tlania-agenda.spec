@@ -3,7 +3,7 @@
 Summary: Tlania Agenda Module
 Name: tlania-agenda
 Version: 5.0.0
-Release: 12
+Release: 13
 License: GPL-2.0-only
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
@@ -36,6 +36,9 @@ Recommends: postfix
 Recommends: flite
 
 Obsoletes: elastix-agenda
+# D5: upgrade path from the package of the old name (same version line)
+Obsoletes: issabel-agenda < %{version}-%{release}
+Provides: issabel-agenda = %{version}-%{release}
 
 %description
 Tlania Module Agenda
@@ -102,6 +105,9 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-13
+- Renamed from issabel-agenda; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
 - License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
 
