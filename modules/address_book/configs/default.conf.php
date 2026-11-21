@@ -25,8 +25,8 @@ global $arrConf;
 global $arrConfModule;
 $arrConfModule['module_name'] = 'address_book';
 $arrConfModule['templates_dir'] = 'themes';
-$arrConfModule['dsn_conn_database'] = "sqlite3:///$arrConf[issabel_dbdir]/address_book.db";
-$arrConfModule['dsn_conn_database2'] = "sqlite3:///$arrConf[issabel_dbdir]/acl.db";
+$arrConfModule['dsn_conn_database'] = "sqlite3:///$arrConf[tlania_dbdir]/address_book.db";
+$arrConfModule['dsn_conn_database2'] = "sqlite3:///$arrConf[tlania_dbdir]/acl.db";
 // Obtiene las imágenes de contacto faltantes desde gravatar.com (envía un hash del
 // correo del contacto a un servicio externo, tiempo de espera de 3 segundos). Desactivado por defecto.
 $arrConfModule['gravatar'] = false;

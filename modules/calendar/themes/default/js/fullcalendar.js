@@ -1,6 +1,6 @@
 /*!
  * FullCalendar v1.6.4
- * Issabel patch for jQuery 3: .bind/.unbind/.hover and event shorthands ->
+ * Tlania patch for jQuery 3: .bind/.unbind/.hover and event shorthands ->
  * .on/.off, $.isArray/$.isFunction -> native checks (no behavior change).
  * Docs & License: http://arshaw.com/fullcalendar/
  * (c) 2013 Adam Shaw

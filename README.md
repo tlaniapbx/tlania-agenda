@@ -13,7 +13,7 @@ Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.a
 Agenda
 ----
 
-Agenda de Issabel: libreta de direcciones (contactos externos e internos, llamar y transferir
+Agenda de Tlania: libreta de direcciones (contactos externos e internos, llamar y transferir
 con un clic, importación y exportación CSV, directorio para MicroSIP) y calendario (eventos con
 aviso por correo y llamada recordatorio con texto a voz). Ambos módulos tienen API SOAP y REST.
 
@@ -21,18 +21,18 @@ Modernización (rama `modernization`)
 ----
 
 Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + Asterisk 24**, junto con los
-forks `framework`, `issabelPBX`, `pbx` y `system`.
+forks `framework`, `tlaniaPBX`, `pbx` y `system`.
 
 - **Empaquetado:** sin `php-PHPMailer` (no existe en EL10); `festival` pasa a `Recommends`.
   Sin copias en `/tmp` ni instalador como root: el `%post` registra los menús y crea o
-  actualiza las bases con `issabel-dbprocess`. El RPM solo es dueño de sus dos módulos y del
+  actualiza las bases con `tlania-dbprocess`. El RPM solo es dueño de sus dos módulos y del
   directorio de fotos `/var/www/address_book_images` (del usuario `asterisk`). Requiere
-  `issabel-framework >= 5.0.0-6`, `issabelPBX`, `php-gd` y `php-pdo`.
+  `tlania-framework >= 5.0.0-6`, `tlaniaPBX`, `php-gd` y `php-pdo`.
 - **PHP 8.5:** constructores `__construct`; las clases SOAP envuelven a las clases `core_*`
   en vez de heredarlas (PHP 8 rechaza las firmas incompatibles), sin cambiar las operaciones
   SOAP; sin `count()` sobre `false`/`null` ni índices fuera de rango.
 - **Asterisk 24:** llamar y transferir van por AMI (`127.0.0.1`, usuario `admin`, clave de
-  `/etc/issabel.conf`). La transferencia busca el canal del usuario y su par puenteado con
+  `/etc/tlania.conf`). La transferencia busca el canal del usuario y su par puenteado con
   `CoreShowChannels` y lo redirige con `Redirect` (antes: `asterisk -rx | grep`). El estado de
   festival se consulta con `systemctl`. El texto a voz usa `picotts.agi` si existe, si no
   festival, y si no hay ninguno avisa. Los archivos de llamada se escriben en
@@ -76,8 +76,8 @@ GPLv2 or Later
 
 ### jQuery 3 (noviembre 2026)
 
-Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). El calendario funciona con jQuery 3 y jQuery UI 1.14 (FullCalendar y datetimepicker parchados, casillas con checkboxradio).
-- Recordatorios por llamada: usan flite (vía `issabel-tts.agi`) cuando está instalado, igual que la prueba de voz; antes siempre usaban Festival, que EL10 no trae, y la llamada salía sin audio.
+Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). El calendario funciona con jQuery 3 y jQuery UI 1.14 (FullCalendar y datetimepicker parchados, casillas con checkboxradio).
+- Recordatorios por llamada: usan flite (vía `tlania-tts.agi`) cuando está instalado, igual que la prueba de voz; antes siempre usaban Festival, que EL10 no trae, y la llamada salía sin audio.
 - RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
 - Agenda: un contacto privado ya no cambia ni borra el nombre de llamada entrante que ven todos (`cidname/<número>`).
 

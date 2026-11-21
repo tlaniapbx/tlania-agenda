@@ -60,9 +60,9 @@ mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
 mkdir("$docroot/configs");
 file_put_contents("$docroot/configs/default.conf.php",
-    "<?php\nglobal \$arrConf;\n\$arrConf['issabel_dbdir'] = '$scratch';\n".
-    "\$arrConf['issabel_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n".
-    "\$arrConf['issabel_dsn']['settings'] = 'sqlite3:///$scratch/settings.db';\n\$arrConf['basePath'] = '$docroot';\n");
+    "<?php\nglobal \$arrConf;\n\$arrConf['tlania_dbdir'] = '$scratch';\n".
+    "\$arrConf['tlania_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n".
+    "\$arrConf['tlania_dsn']['settings'] = 'sqlite3:///$scratch/settings.db';\n\$arrConf['basePath'] = '$docroot';\n");
 mkdir("$docroot/modules");
 symlink("$modules/address_book", "$docroot/modules/address_book");
 
@@ -125,9 +125,9 @@ check('N4: matching Origin without Sec-Fetch-Site accepted',
 // comportamiento existente: una sesión de la GUI aún necesita la cabecera X-CSRF-Token
 $tok = str_repeat('a', 64);
 check('REST with a GUI session and no header still rejected',
-    rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'same-origin'), array('issabel_user' => 'alice', 'agenda_csrf' => $tok)) === FALSE);
+    rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'same-origin'), array('tlania_user' => 'alice', 'agenda_csrf' => $tok)) === FALSE);
 check('REST with a GUI session and the X-CSRF-Token header still accepted',
-    rest_csrf_case($host + array('HTTP_X_CSRF_TOKEN' => $tok), array('issabel_user' => 'alice', 'agenda_csrf' => $tok)) === TRUE);
+    rest_csrf_case($host + array('HTTP_X_CSRF_TOKEN' => $tok), array('tlania_user' => 'alice', 'agenda_csrf' => $tok)) === TRUE);
 foreach (array('HTTP_SEC_FETCH_SITE', 'HTTP_ORIGIN', 'HTTP_HOST', 'HTTP_X_CSRF_TOKEN') as $k) unset($_SERVER[$k]);
 $_SESSION = array();
 

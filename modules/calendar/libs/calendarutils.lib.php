@@ -34,16 +34,16 @@ require_once dirname(__FILE__, 3).'/address_book/libs/agendaSecurity.lib.php';
  * separadores de argumentos; picotts lo recibe entre comillas.
  */
 defined('CALENDAR_FLITE') || define('CALENDAR_FLITE', '/usr/bin/flite');
-defined('CALENDAR_TTS_AGI') || define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/issabel-tts.agi');
+defined('CALENDAR_TTS_AGI') || define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/tlania-tts.agi');
 defined('CALENDAR_PICOTTS_AGI') || define('CALENDAR_PICOTTS_AGI', '/var/lib/asterisk/agi-bin/picotts.agi');
 defined('CALENDAR_PICO2WAVE') || define('CALENDAR_PICO2WAVE', '/usr/bin/pico2wave');
 
 /* Motor de texto a voz para las llamadas de la agenda: picotts.agi cuando él y pico2wave están instalados; si no,
- * flite mediante issabel-tts.agi (festival no se incluye en EL10); si no,
+ * flite mediante tlania-tts.agi (festival no se incluye en EL10); si no,
  * Festival cuando $festival lo permite. Devuelve 'AGI', 'FLITE', 'Festival' o NULL. */
 function calendarTtsEngine($festival = TRUE)
 {
-    // picotts.agi se incluye con el módulo announcement de issabelPBX; sin el
+    // picotts.agi se incluye con el módulo announcement de tlaniaPBX; sin el
     // motor pico2wave (no empaquetado para EL10) termina en silencio
     if (file_exists(CALENDAR_PICOTTS_AGI) && is_executable(CALENDAR_PICO2WAVE)) return 'AGI';
     if (is_executable(CALENDAR_FLITE) && file_exists(CALENDAR_TTS_AGI)) return 'FLITE';
@@ -54,9 +54,9 @@ function calendarTtsAppData($app, $tts, $lang = '')
 {
     $tts = trim(preg_replace('/\s+/', ' ', str_replace(array(',', '|', '"', '\\'), ' ', (string)$tts)));
     if ($app == 'AGI') return "picotts.agi,\"$tts\",".$lang;
-    // issabel-tts.agi (módulo tts de issabelPBX) genera y reproduce el audio;
+    // tlania-tts.agi (módulo tts de tlaniaPBX) genera y reproduce el audio;
     // su 3er argumento es el comando del motor en base64
-    if ($app == 'FLITE') return "issabel-tts.agi,\"$tts\",flite,".base64_encode(CALENDAR_FLITE).',';
+    if ($app == 'FLITE') return "tlania-tts.agi,\"$tts\",flite,".base64_encode(CALENDAR_FLITE).',';
     return $tts;
 }
 
@@ -76,7 +76,7 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     if ($tts === '') return _tr('error_recording');
 
     // Motor de texto a voz: picotts.agi cuando está instalado; si no, flite mediante
-    // issabel-tts.agi (festival no se incluye en EL10); si no, festival
+    // tlania-tts.agi (festival no se incluye en EL10); si no, festival
     $engine = calendarTtsEngine(FALSE);
     if ($engine === 'AGI') {
         $app = 'AGI';
@@ -124,16 +124,16 @@ function calendarPicoLanguage()
     return isset($picolang[$lang]) ? $picolang[$lang] : 'en-EN';
 }
 
-function searchCalendarContacts($search, $issabeluser)
+function searchCalendarContacts($search, $tlaniauser)
 {
     global $arrConf;
     $response = array();
 
     // Obtener ID de ACL del usuario, dado el nombre de usuario
     // paloACL recibe su DB por referencia: pasar una variable (aviso de PHP 8)
-    $pDBACL = new paloDB($arrConf['issabel_dsn']['acl']);
+    $pDBACL = new paloDB($arrConf['tlania_dsn']['acl']);
     $pACL = new paloACL($pDBACL);
-    $id_user = $pACL->getIdUser($issabeluser);
+    $id_user = $pACL->getIdUser($tlaniauser);
 
     // Buscar coincidencias de la búsqueda
     $pDBAddress = new paloDB($arrConf['dsn_conn_database3']);
@@ -162,7 +162,7 @@ SQL_BUSCAR;
     return $response;
 }
 
-/* TRUE cuando el servidor festival (festival.service de issabel-pbx) está en ejecución. */
+/* TRUE cuando el servidor festival (festival.service de tlania-pbx) está en ejecución. */
 function isFestivalActive()
 {
     $pipes = NULL;

@@ -20,7 +20,7 @@
  *
  * AGI_AsteriskManager y paloDB se reemplazan por simulaciones, las funciones de index.php
  * se extraen con token_get_all(), y las bibliotecas del framework provienen de
- * la copia del framework junto a este repositorio: no se necesita instalación de Issabel, Asterisk ni
+ * la copia del framework junto a este repositorio: no se necesita instalación de Tlania, Asterisk ni
  * de base de datos.
  *
  * Uso: php tests/agenda_test.php
@@ -130,7 +130,7 @@ $ami_channels = array();  // eventos CoreShowChannel a informar
 $ami_events = array();    // eventos en cola para wait_response()
 $ami_db = array();        // astdb 'FAMILY/key' => valor
 
-// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de issabelPBX
+// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de tlaniaPBX
 class AGI_AsteriskManager
 {
     public $socket = NULL;
@@ -241,10 +241,10 @@ $scratch = sys_get_temp_dir().'/agenda-test-'.bin2hex(random_bytes(6));
 mkdir($scratch, 0700);
 /* sustitutos de TTS con flite (calendarutils.lib.php respeta las definiciones previas) */
 file_put_contents("$scratch/flite", "#!/bin/sh\nexit 0\n"); chmod("$scratch/flite", 0755);
-file_put_contents("$scratch/issabel-tts.agi", "");
+file_put_contents("$scratch/tlania-tts.agi", "");
 define('CALENDAR_FLITE', "$scratch/flite");
-define('CALENDAR_TTS_AGI', "$scratch/issabel-tts.agi");
-/* picotts.agi se incluye con el módulo announcement de issabelPBX; pico2wave no está
+define('CALENDAR_TTS_AGI', "$scratch/tlania-tts.agi");
+/* picotts.agi se incluye con el módulo announcement de tlaniaPBX; pico2wave no está
  * empaquetado para EL10: el AGI por sí solo no debe seleccionar picotts (llamadas silenciosas) */
 file_put_contents("$scratch/picotts.agi", "");
 define('CALENDAR_PICOTTS_AGI', "$scratch/picotts.agi");
@@ -265,9 +265,9 @@ mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
 mkdir("$docroot/configs");
 file_put_contents("$docroot/configs/default.conf.php",
-    "<?php\nglobal \$arrConf;\n\$arrConf['issabel_dbdir'] = '$scratch';\n".
-    "\$arrConf['issabel_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n".
-    "\$arrConf['issabel_dsn']['settings'] = 'sqlite3:///$scratch/settings.db';\n\$arrConf['basePath'] = '$docroot';\n");
+    "<?php\nglobal \$arrConf;\n\$arrConf['tlania_dbdir'] = '$scratch';\n".
+    "\$arrConf['tlania_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n".
+    "\$arrConf['tlania_dsn']['settings'] = 'sqlite3:///$scratch/settings.db';\n\$arrConf['basePath'] = '$docroot';\n");
 // GUI language lookup (get_language): settings.db, languages.conf.php, lang/en.lang
 $pdo = new PDO("sqlite:$scratch/settings.db");
 $pdo->exec("CREATE TABLE settings (key VARCHAR(32), value VARCHAR(32))");
@@ -472,7 +472,7 @@ section('csrf', function () use ($abIndex, $calIndex) {
     $_POST = array();
     $_SESSION = array('agenda_csrf' => $token);
     check('csrf: REST without a GUI session (HTTP Basic) is not affected', agendaRestCsrfValid() === TRUE);
-    $_SESSION['issabel_user'] = 'alice';
+    $_SESSION['tlania_user'] = 'alice';
     check('csrf: REST with a GUI session and no header rejected', agendaRestCsrfValid() === FALSE);
     $_SERVER['HTTP_X_CSRF_TOKEN'] = 'forged';
     check('csrf: REST with a wrong header rejected', agendaRestCsrfValid() === FALSE);
@@ -525,8 +525,8 @@ section('reminder policy', function () use ($scratch) {
         function_exists('calendarTtsAppData') && calendarTtsAppData('Festival', 'hi,CALLERID(num)=5551234|x') === 'hi CALLERID(num)=5551234 x');
     check('preview: picotts data keeps the text quoted without commas',
         function_exists('calendarTtsAppData') && calendarTtsAppData('AGI', 'hi,there', 'en-US') === 'picotts.agi,"hi there",en-US');
-    check('preview: flite data runs issabel-tts.agi with the flite engine (EL10 has no festival)',
-        function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'issabel-tts.agi,"hi there x",flite,'.base64_encode(CALENDAR_FLITE).',');
+    check('preview: flite data runs tlania-tts.agi with the flite engine (EL10 has no festival)',
+        function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'tlania-tts.agi,"hi there x",flite,'.base64_encode(CALENDAR_FLITE).',');
     $cu = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     check('preview: flite is tried before festival and the error message names it',
         strpos($cu, "calendarTtsAppData('FLITE'") !== false
@@ -540,7 +540,7 @@ section('reminder policy', function () use ($scratch) {
 
 section('mail sender', function () {
     check('mail: sender for a single-label hostname is valid',
-        function_exists('calendarMailSender') && filter_var(calendarMailSender('issabel'), FILTER_VALIDATE_EMAIL) !== FALSE);
+        function_exists('calendarMailSender') && filter_var(calendarMailSender('tlania'), FILTER_VALIDATE_EMAIL) !== FALSE);
     check('mail: sender for localhost is valid',
         function_exists('calendarMailSender') && filter_var(calendarMailSender('localhost'), FILTER_VALIDATE_EMAIL) !== FALSE);
     check('mail: sender keeps a dotted hostname',
@@ -570,12 +570,12 @@ section('call files', function () use ($scratch) {
         strpos($c, "Channel: Local/101@from-internal\n") === 0, $c);
     check('callfile: mtime is the call time (10 minutes before the event)',
         is_file($file) && filemtime($file) == $start - 600);
-    /* Festival no está en EL10: con flite e issabel-tts.agi instalados, el
+    /* Festival no está en EL10: con flite e tlania-tts.agi instalados, el
      * recordatorio los usa (escribía Application: Festival, por lo que la llamada de recordatorio
      * de un servidor real no tenía audio), el mismo motor que la vista previa de TTS. */
     check('engine: picotts.agi without pico2wave is not used (flite chosen)', function_exists('calendarTtsEngine') && calendarTtsEngine() === 'FLITE');
-    check('callfile: flite through issabel-tts.agi when installed (not Festival)',
-        strpos($c, "Application: AGI\nData: issabel-tts.agi,\"Hello boss bye\",flite,".base64_encode(CALENDAR_FLITE).",\n") !== FALSE, $c);
+    check('callfile: flite through tlania-tts.agi when installed (not Festival)',
+        strpos($c, "Application: AGI\nData: tlania-tts.agi,\"Hello boss bye\",flite,".base64_encode(CALENDAR_FLITE).",\n") !== FALSE, $c);
     check('callfile: TTS text without quotes or backslashes', strpos($c, 'boss') !== FALSE
         && strpos($c, '"boss"') === FALSE && strpos($c, '\\') === FALSE, $c);
     $left = glob("$scratch/spool/tmp/*");

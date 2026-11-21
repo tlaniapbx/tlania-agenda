@@ -187,7 +187,7 @@ class core_AddressBook
         global $arrConf;
 
         if (is_null($this->_pACL)) {
-            $pDB_acl = $this->_getDB($arrConf['issabel_dsn']['acl']);
+            $pDB_acl = $this->_getDB($arrConf['tlania_dsn']['acl']);
             $this->_pACL = new paloACL($pDB_acl);
         }
         return $this->_pACL;
@@ -264,7 +264,7 @@ class core_AddressBook
     }
 
     /**
-     * Punto funcional que consulta la libreta de direcciones del usuario autenticado. La libreta de direcciones tiene una parte interna que es la lista * de extensiones disponibles, y una parte externa que reside en una base de datos SQLITE administrada por Issabel
+     * Punto funcional que consulta la libreta de direcciones del usuario autenticado. La libreta de direcciones tiene una parte interna que es la lista * de extensiones disponibles, y una parte externa que reside en una base de datos SQLITE administrada por Tlania
      *
      * @param   string    $addressBookType    Puede ser 'internal' o 'external'
      * @param   integer   $offset             (Opcional) inicio de los registros, o 0 si se omite

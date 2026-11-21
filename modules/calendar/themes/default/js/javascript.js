@@ -103,7 +103,7 @@ $(document).ready(function() {
                     text: arrLang_main['LBL_SAVE'],
                     click: function() {
                         var self = this;
-                        var d = saveEventDialog('/rest.php/' + getCurrentIssabelModule() + '/CalendarEvent');
+                        var d = saveEventDialog('/rest.php/' + getCurrentTlaniaModule() + '/CalendarEvent');
                         if (d != null) {
                             d.done(function() {
                                 $(self).dialog('close');
@@ -132,7 +132,7 @@ $(document).ready(function() {
         theme: true,    // Usar tema actual de jQueryUI
         editable: true, // Habilitar modificación de eventos (drag/resize)
         timeFormat: 'H:mm{ - H:mm}',
-        events: '/rest.php/' + getCurrentIssabelModule() + '/CalendarEvent?format=fullcalendar',
+        events: '/rest.php/' + getCurrentTlaniaModule() + '/CalendarEvent?format=fullcalendar',
         header: {
             left:   'prev,next today create',
             center: 'title',
@@ -240,7 +240,7 @@ $(document).ready(function() {
         }
 
         $.post('index.php', {
-            menu:       getCurrentIssabelModule(),
+            menu:       getCurrentTlaniaModule(),
             action:     'previewtts',
             call_to:    call_to,
             tts:        tts,
@@ -275,7 +275,7 @@ $(document).ready(function() {
 
             // Se espera que la respuesta sea un arreglo de {label, value}
             $.get('index.php', {
-                menu:       getCurrentIssabelModule(),
+                menu:       getCurrentTlaniaModule(),
                 action:     'searchcontacts',
                 rawmode:    'yes',
                 search:     search
@@ -309,7 +309,7 @@ $(document).ready(function() {
         var winiz = (screen.width-ancho)/2;
         var winal = (screen.height-alto)/2;
         my_window = window.open(
-                '?menu=' + getCurrentIssabelModule() + '&action=phone_numbers&rawmode=yes',
+                '?menu=' + getCurrentTlaniaModule() + '&action=phone_numbers&rawmode=yes',
                 "my_window",
                 "width="+ancho+",height="+alto+",top="+winal+",left="+winiz+
                     ",location=yes,status=yes,resizable=yes,scrollbars=yes,fullscreen=no,toolbar=yes");
@@ -325,7 +325,7 @@ $(document).ready(function() {
 
     if ($('input[name="event_id"]').length > 0) {
         var event_id = $('input[name="event_id"]').val();
-        if (event_id != undefined && event_id != '') openEventDialog('/rest.php/' + getCurrentIssabelModule() + '/CalendarEvent/' + event_id);
+        if (event_id != undefined && event_id != '') openEventDialog('/rest.php/' + getCurrentTlaniaModule() + '/CalendarEvent/' + event_id);
     }
 });
 
@@ -445,7 +445,7 @@ function fillEventDialog(eventdata)
         $('.notif').show();
         $('#grilla').show();
 
-        var module_name = getCurrentIssabelModule();
+        var module_name = getCurrentTlaniaModule();
         var grilla_tbody = $('#grilla tbody');
         var email_regexp = /^"?(.*?)"?\s*<?(\S+@\S+?)>?$/;
         for (var i = 0; i < eventdata.emails_notification.length; i++) {

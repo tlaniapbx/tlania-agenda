@@ -1,24 +1,24 @@
 %define modname agenda
 
-Summary: Issabel Agenda Module
-Name: issabel-agenda
+Summary: Tlania Agenda Module
+Name: tlania-agenda
 Version: 5.0.0
 Release: 12
 License: GPL-2.0-only
 Group:   Applications/System
-Source0: issabel-%{modname}-%{version}.tar.gz
+Source0: tlania-%{modname}-%{version}.tar.gz
 BuildArch: noarch
 
-# %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess
+# %%pre: rpm -q; %%post: tlania-menumerge, tlania-dbprocess
 Requires(pre): coreutils
 Requires(pre): rpm
-Requires(post): issabel-framework >= 5.0.0-11
-Requires(preun): issabel-framework >= 5.0.0-11
+Requires(post): tlania-framework >= 5.0.0-11
+Requires(preun): tlania-framework >= 5.0.0-11
 # obtenerClaveAMIAdmin(), generarDSNSistema() con credenciales codificadas,
 # cookie de sesión SameSite, Smarty 5, framework PHP 8.5
-Requires: issabel-framework >= 5.0.0-11
+Requires: tlania-framework >= 5.0.0-11
 # AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
-Requires: issabelPBX >= 2.12.0
+Requires: tlaniaPBX >= 2.12.0
 # address_book.db y calendar.db en SQLite (paloDB sobre PDO)
 Requires: php-pdo
 # las imágenes de contactos se recodifican y redimensionan
@@ -32,13 +32,13 @@ Recommends: php-curl
 # los correos de notificación pasan por /usr/sbin/sendmail -t -i (sin PHPMailer)
 Recommends: postfix
 # Texto a voz de recordatorios: picotts.agi si está presente, si no flite (EPEL 10)
-# mediante issabel-tts.agi de issabelPBX, si no festival (no distribuido en EL10)
+# mediante tlania-tts.agi de tlaniaPBX, si no festival (no distribuido en EL10)
 Recommends: flite
 
 Obsoletes: elastix-agenda
 
 %description
-Issabel Module Agenda
+Tlania Module Agenda
 
 %prep
 %setup -n %{name}-%{version}
@@ -55,43 +55,43 @@ mv modules/calendar     %{buildroot}/var/www/html/modules/
 mkdir -p %{buildroot}/var/www/address_book_images
 
 # Datos que necesita el scriptlet %%post (menu.xml, setup/db)
-mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv setup/   %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mkdir -p    %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+mv setup/   %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+mv menu.xml %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
 
 %pre
-mkdir -p /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-touch /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+mkdir -p /usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+touch /usr/share/tlania/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 if [ $1 -eq 2 ]; then
-    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/tlania/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 fi
 
 %post
-pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/tlania/module_installer/%{name}-%{version}-%{release}"
 preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
-# Agregar los módulos a los menús de Issabel.
-issabel-menumerge "$pathModule/menu.xml"
+# Agregar los módulos a los menús de Tlania.
+tlania-menumerge "$pathModule/menu.xml"
 
 # address_book.db y calendar.db (no hace falta ningún otro paso del instalador)
 if [ $1 -eq 1 ]; then #install
-    issabel-dbprocess "install" "$pathModule/setup/db"
+    tlania-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
-    issabel-dbprocess "update" "$pathModule/setup/db" "$preversion"
+    tlania-dbprocess "update" "$pathModule/setup/db" "$preversion"
 fi
 
 %clean
 rm -rf %{buildroot}
 
 %preun
-pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/tlania/module_installer/%{name}-%{version}-%{release}"
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete Agenda menus"
-  issabel-menuremove "%{modname}"
+  tlania-menuremove "%{modname}"
 
   echo "Dump and delete %{name} databases"
-  issabel-dbprocess "delete" "$pathModule/setup/db"
+  tlania-dbprocess "delete" "$pathModule/setup/db"
 fi
 
 %files
@@ -99,7 +99,7 @@ fi
 /var/www/html/modules/address_book
 /var/www/html/modules/calendar
 %dir %attr(0755, asterisk, asterisk) /var/www/address_book_images
-/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
+/usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12

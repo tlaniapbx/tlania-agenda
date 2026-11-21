@@ -89,7 +89,7 @@ if (!function_exists('imagecreatetruecolor')) {
 // "new paloDB()" directamente generaba "Only variables should be passed by reference"
 class paloDB { var $errMsg = ''; function __construct($dsn) {} function fetchTable($q, $a = FALSE, $p = array()) { return array(); } }
 class paloACL { function __construct(&$pDB) {} function getIdUser($u) { return 1; } }
-$arrConf = array('issabel_dsn' => array('acl' => 'sqlite3:////x/acl.db'), 'dsn_conn_database3' => 'sqlite3:////x/ab.db');
+$arrConf = array('tlania_dsn' => array('acl' => 'sqlite3:////x/acl.db'), 'dsn_conn_database3' => 'sqlite3:////x/ab.db');
 eval(extract_function("$repo/modules/calendar/libs/calendarutils.lib.php", 'searchCalendarContacts'));
 $msgs = array();
 $r = searchCalendarContacts('gui', 'admin');

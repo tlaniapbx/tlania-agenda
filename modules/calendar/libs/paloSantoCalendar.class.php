@@ -136,7 +136,7 @@ class paloSantoCalendar
      * indicado como cadenas yyyy-mm-dd hh:mm:ss. Este método también devolverá
      * registros para los eventos que se encuentren parcialmente fuera del
      * intervalo. Este comportamiento es adecuado para la implementación del
-     * visor de calendario del GUI de Issabel.
+     * visor de calendario del GUI de Tlania.
      *
      * @param    string    $sFechaInicial    Fecha inicial del intervalo
      * @param    string    $sFechaFinal    Fecha final del intervalo (opcional)
@@ -705,7 +705,7 @@ SQL_UPDATE_EVENT;
     {
         global $arrConf;
 
-        $pDB_acl = new paloDB($arrConf['issabel_dsn']['acl']);
+        $pDB_acl = new paloDB($arrConf['tlania_dsn']['acl']);
         $pACL = new paloACL($pDB_acl);
         $tuplaUser = $pACL->getUsers($this->_userid);
         if (!is_array($tuplaUser) || count($tuplaUser) < 1)

@@ -80,7 +80,7 @@ class SOAP_AddressBook
 
     /**
      * Función que implementa la llamada SOAP para ver la libreta de direcciones del usuario autenticado del servicio SOAP. La libreta de direcciones tiene una parte interna
-     * que es una lista de extensiones disponibles, y una parte externa que reside en una base de datos SQLITE administrada por Issabel. Si
+     * que es una lista de extensiones disponibles, y una parte externa que reside en una base de datos SQLITE administrada por Tlania. Si
      * ocurre un error se lanza un SOAP fault
      *
      * @param mixed    $request:

@@ -22,7 +22,7 @@
 /**
  * Dirección del remitente de las notificaciones del calendario. FILTER_VALIDATE_EMAIL (usado
  * por AgendaMailer) rechaza dominios sin punto, por lo que un nombre de host de una sola
- * etiqueta como "issabel" o "localhost" recibe ".localdomain".
+ * etiqueta como "tlania" o "localhost" recibe ".localdomain".
  */
 function calendarMailSender($sHostname)
 {

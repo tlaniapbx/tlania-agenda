@@ -227,7 +227,7 @@ function handleJSON_unimplemented($smarty, $module_name, $local_templates_dir)
 function handleJSON_display($smarty, $module_name, $local_templates_dir)
 {
     /* Esta función sólo llega a invocarse desde el applet Calendar del
-     * Dashboard en el módulo issabel-system. Al invocarse, se asigna
+     * Dashboard en el módulo tlania-system. Al invocarse, se asigna
      * $_GET['id'] al id de evento que se desea que se muestre. */
     $smarty->assign('EVENT_ID', (isset($_GET['id']) && ctype_digit($_GET['id']))
         ? trim($_GET['id']) : '');
@@ -267,7 +267,7 @@ function handleJSON_searchcontacts($smarty, $module_name, $local_templates_dir)
 
     return $json->encode(searchCalendarContacts(
         getParameter('search'),
-        $_SESSION['issabel_user']
+        $_SESSION['tlania_user']
     ));
 }
 
@@ -279,9 +279,9 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
 
     require_once 'modules/address_book/libs/paloSantoAdressBook.class.php';
     load_language_module('address_book');
-    $pDB     = new paloDB($arrConf['issabel_dsn']['acl']);
+    $pDB     = new paloDB($arrConf['tlania_dsn']['acl']);
     $pACL    = new paloACL($pDB);
-    $id_user = $pACL->getIdUser($_SESSION['issabel_user']);
+    $id_user = $pACL->getIdUser($_SESSION['tlania_user']);
 
     $directory_type = (isset($_POST['select_directory_type']) && $_POST['select_directory_type']=='External')
         ? 'external' : 'internal';

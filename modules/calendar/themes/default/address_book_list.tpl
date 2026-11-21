@@ -2,7 +2,7 @@
     "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <html>
     <head>
-        <title>Issabel</title>
+        <title>Tlania</title>
         <link rel="stylesheet" href="{$path}themes/{$THEMENAME}/styles.css">
         <link rel="stylesheet" href="{$path}themes/{$THEMENAME}/help.css">
         {$HEADER_LIBS_JQUERY}
@@ -21,7 +21,7 @@
                       &nbsp;{$title}</span>
                 <div class="name-right"></div>
             </div>
-           <input type="hidden" id="issabel_framework_module_id" value="{$module_name}" />
+           <input type="hidden" id="tlania_framework_module_id" value="{$module_name}" />
            <div id="elxneo-content">
               <div class="div_msg_errors" id="message_error" style="display:none;">
               <div style="float:left;">

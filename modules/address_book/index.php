@@ -24,7 +24,7 @@
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //incluir el framework de issabel
+    //incluir el framework de tlania
     include_once "libs/paloSantoGrid.class.php";
     include_once "libs/paloSantoValidar.class.php";
     include_once "libs/paloSantoConfig.class.php";
@@ -119,7 +119,7 @@ function _moduleContent(&$smarty, $module_name)
             $pACL = new paloACL($pDB_2);
             // se imprime directamente (con o sin rawmode), como antes
             header("Content-type: application/json; charset=utf-8");
-            echo addressBookMicrosip($pDB, $dsnAsterisk, $pACL->getIdUser($_SESSION["issabel_user"]));
+            echo addressBookMicrosip($pDB, $dsnAsterisk, $pACL->getIdUser($_SESSION["tlania_user"]));
             $content = '';
             break;
         default:
@@ -165,7 +165,7 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2, $dsn_a
     $Messages = "";
     $arrayColumnas = array();
     $pACL         = new paloACL($pDB_2);
-    $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
+    $id_user      = $pACL->getIdUser($_SESSION["tlania_user"]);
 
     $result = isValidCSV($ruta_archivo, $arrayColumnas);
     if($result !== true){
@@ -181,7 +181,7 @@ function load_address_book_from_csv($smarty, $ruta_archivo, $pDB, $pDB_2, $dsn_a
     if ($hArchivo) {
         //Linea 1 header ignorada
         $tupla = fgetcsv($hArchivo, 4096, ",", '"', "");
-        $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["issabel_user"]);
+        $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["tlania_user"]);
         $col = function ($tupla, $i, $default = '') use ($arrayColumnas) {
             return (isset($arrayColumnas[$i]) && isset($tupla[$arrayColumnas[$i]]))
                 ? $tupla[$arrayColumnas[$i]] : $default;
@@ -374,7 +374,7 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
 {
     $padress_book = new paloAdressBook($pDB);
     $pACL         = new paloACL($pDB_2);
-    $user	  = $_SESSION["issabel_user"];
+    $user	  = $_SESSION["tlania_user"];
     $id_user      = $pACL->getIdUser($user);
     $extension	  = $pACL->getUserExtension($user);
     if(is_null($extension) || $extension==""){
@@ -726,8 +726,8 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
     $arrForm   = createFieldForm($directory);
     $oForm     = new paloForm($smarty, $arrForm);
     $pACL      = new paloACL($pDB_2);
-    $id_user   = $pACL->getIdUser($_SESSION["issabel_user"]);
-    $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["issabel_user"]);
+    $id_user   = $pACL->getIdUser($_SESSION["tlania_user"]);
+    $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["tlania_user"]);
 
     if (isset($_GET['id']) && !ctype_digit($_GET['id'])) unset($_GET['id']);
     if (isset($_POST['id']) && !ctype_digit($_POST['id'])) unset($_POST['id']);
@@ -938,7 +938,7 @@ function deleteContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2
     $padress_book = new paloAdressBook($pDB);
     $ruta_destino = "/var/www/address_book_images/";
     $pACL         = new paloACL($pDB_2);
-    $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
+    $id_user      = $pACL->getIdUser($_SESSION["tlania_user"]);
     $result       = "";
 
     foreach($_POST as $key => $values){
@@ -971,8 +971,8 @@ function view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
     $directory = getParameter("type");
     $arrFormadress_book = createFieldForm($directory);
     $pACL    = new paloACL($pDB_2);
-    $id_user = $pACL->getIdUser($_SESSION["issabel_user"]);
-    $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["issabel_user"]);
+    $id_user = $pACL->getIdUser($_SESSION["tlania_user"]);
+    $isAdminGroup = $pACL->isUserAdministratorGroup($_SESSION["tlania_user"]);
 
     $padress_book = new paloAdressBook($pDB);
     $oForm = new paloForm($smarty,$arrFormadress_book);
@@ -1105,7 +1105,7 @@ function addressBookDestination($padress_book, $id_user, $typeContact, $idContac
 function addressBookUserDevice($padress_book, $pACL, $dsnAsterisk, &$error)
 {
     $error = _tr("You don't have extension number associated with user");
-    $id_user = $pACL->getIdUser($_SESSION["issabel_user"]);
+    $id_user = $pACL->getIdUser($_SESSION["tlania_user"]);
     if ($id_user == FALSE) return NULL;
     $user = $pACL->getUsers($id_user);
     if (!is_array($user) || count($user) < 1 || !isset($user[0][3]) || $user[0][3] == '') return NULL;
@@ -1241,7 +1241,7 @@ function getImageContact($smarty, $module_name, $local_templates_dir, $pDB, $pDB
     $directory  = getParameter("type");
 
     $pACL       = new paloACL($pDB_2);
-    $id_user    = $pACL->getIdUser($_SESSION["issabel_user"]);
+    $id_user    = $pACL->getIdUser($_SESSION["tlania_user"]);
 
     $ruta_destino = "/var/www/address_book_images";
     $imgDefault = $_SERVER['DOCUMENT_ROOT']."/modules/$module_name/images/Icon-user.png";
@@ -1327,7 +1327,7 @@ function backup_contacts($pDB, $pDB_2)
 {
     $pAdressBook = new paloAdressBook($pDB);
     $pACL         = new paloACL($pDB_2);
-    $id_user      = $pACL->getIdUser($_SESSION["issabel_user"]);
+    $id_user      = $pACL->getIdUser($_SESSION["tlania_user"]);
     $arrResult = $pAdressBook->getAddressBookByCsv(null, null, null, null, false, $id_user);
 
     if(!is_array($arrResult) || count($arrResult) == 0)

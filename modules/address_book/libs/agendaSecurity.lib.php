@@ -13,7 +13,7 @@
 */
 
 /*
- * Funciones auxiliares compartidas por los módulos address_book y calendar (issabel-agenda):
+ * Funciones auxiliares compartidas por los módulos address_book y calendar (tlania-agenda):
  * token CSRF, validación de cada valor que termina en una acción AMI, la
  * verificación de extensión interna para recordatorios y la codificación de la exportación CSV.
  */
@@ -75,7 +75,7 @@ function agendaCsrfInput()
  */
 function agendaRestCsrfValid()
 {
-    if (!isset($_SESSION['issabel_user'])) return agendaRestSameOrigin();
+    if (!isset($_SESSION['tlania_user'])) return agendaRestSameOrigin();
     return agendaCsrfRequestValid();
 }
 
