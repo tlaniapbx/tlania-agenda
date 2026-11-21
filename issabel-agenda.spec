@@ -3,7 +3,7 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 12
+Release: 12.1
 License: GPL-2.0-only
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -85,6 +85,9 @@ fi
 rm -rf %{buildroot}
 
 %preun
+# Tlania bridge (T7.2): skip the uninstall actions while tlania-migrate-from-issabel --prepare
+# marks the move to the tlania-* package that obsoletes this one (it keeps this state)
+[ -e /var/lib/tlania/migrating ] && exit 0
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete Agenda menus"
@@ -102,6 +105,12 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12.1
+- Bridge release before the move to Tlania 0.1.0 alpha: while
+  /var/lib/tlania/migrating exists (tlania-migrate-from-issabel --prepare)
+  %%preun keeps the agenda menus
+  when the tlania-* package obsoletes this one. A plain erase still cleans up.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
 - License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
 
