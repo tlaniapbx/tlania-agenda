@@ -3,8 +3,8 @@
 Summary: Issabel Agenda Module
 Name: issabel-agenda
 Version: 5.0.0
-Release: 11
-License: GPL
+Release: 12
+License: GPL-2.0-only
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 BuildArch: noarch
@@ -102,6 +102,9 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
+- License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
+
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11
 - Address book: a private contact no longer sets or deletes the incoming
   caller name every user sees (cidname/<number>).
