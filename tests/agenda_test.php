@@ -42,7 +42,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
 $repo = getenv('AGENDA_REPO') ? rtrim(getenv('AGENDA_REPO'), '/') : dirname(__DIR__);
 $framework = getenv('AGENDA_FRAMEWORK')
     ? rtrim(getenv('AGENDA_FRAMEWORK'), '/')
-    : dirname(dirname(__DIR__)).'/framework/framework/html';
+    : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 $modules = "$repo/modules";
 
 $failures = 0;
