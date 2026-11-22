@@ -1,0 +1,5 @@
+modules/address_book var/www/html/modules
+modules/calendar var/www/html/modules
+menu.xml usr/share/tlania/module_installer/tlania-agenda
+module.conf usr/share/tlania/module_installer/tlania-agenda
+setup/db usr/share/tlania/module_installer/tlania-agenda/setup

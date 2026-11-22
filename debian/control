@@ -1,0 +1,34 @@
+Source: tlania-agenda
+Section: web
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-agenda
+Vcs-Browser: https://github.com/tlaniapbx/tlania-agenda
+Vcs-Git: https://github.com/tlaniapbx/tlania-agenda.git -b debian13
+
+Package: tlania-agenda
+Architecture: all
+Depends: ${misc:Depends},
+         php8.4-gd,
+         php8.4-sqlite3,
+         tlania-config-helpers (>= 5.0.0.10),
+         tlania-framework (>= 5.0.0.30),
+         tlaniapbx (>= 2.12.0.27)
+Recommends: flite,
+            php8.4-curl,
+            php8.4-mbstring,
+            php8.4-soap,
+            postfix
+Description: agenda module of the Tlania web interface
+ Adds the Agenda menu to the Tlania web interface: an address book
+ (external and internal contacts, click to call and transfer, CSV import
+ and export, a MicroSIP directory) and a calendar (events with e-mail
+ notices and reminder calls read by text to speech). Both modules have
+ SOAP and REST interfaces.
+ .
+ The contacts and events are kept in address_book.db and calendar.db and
+ the contact pictures in /var/www/address_book_images; remove keeps them,
+ purge drops the databases and leaves the pictures.

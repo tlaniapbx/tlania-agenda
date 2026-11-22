@@ -1,112 +1,116 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado y fuentes de tlania-agenda en EL10 (AlmaLinux 10,
-# dnf, PHP 8.5, Asterisk 24).
-# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
-#        AGENDA_REPO=<otra copia> bash tests/packaging_test.sh
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text (and the variables and functions it names) later, in eval
+# Built .deb of tlania-agenda (R2-R5, R7, R9; T15.4d): control fields, contents, modes and
+# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), then the
+# static checks of the module sources.
+# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
+#   TLANIA_DEB_DIR=<dir with the .deb> bash tests/packaging_test.sh
 set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 
-REPO=${AGENDA_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-SPEC=$REPO/tlania-agenda.spec
-AB=$REPO/modules/address_book
-CAL=$REPO/modules/calendar
+P=tlania-agenda
+AB=$top/modules/address_book
+CAL=$top/modules/calendar
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+deb=$TLANIA_DEB_DIR/${P}_${ver}_all.deb
+[ -f "$deb" ] || { bad "built package $(basename "$deb") in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$deb" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|' > "$T/list"
+dpkg-deb -e "$deb" "$T/ctl"
+dpkg-deb -x "$deb" "$T/root"
+has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+field() { dpkg-deb -f "$deb" "$1"; }
+inst=/usr/share/tlania/module_installer/$P
 
-fails=0
-pass() { echo "PASS: $*"; }
-fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS cuando el comando tiene éxito
-check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS cuando el comando falla (patrón ausente)
-refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
+# --- control fields (D24, R1-R3) ---
+check "version continues the RPM line (5.0.0-13 -> 5.0.0.14 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.14'
+check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
+check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
+check "Architecture: all" '[ "$(field Architecture)" = all ]'
+check "Section: web" '[ "$(field Section)" = web ]'
+dep=$(field Depends); rec=$(field Recommends)
+for p in tlania-framework tlania-config-helpers tlaniapbx php8.4-gd php8.4-sqlite3; do
+    check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
+done
+check "tlania-framework constraint on the first .deb version (>= 5.0.0.30)" 'grep -q "tlania-framework (>= 5.0.0.30)" <<< "$dep"'
+for p in flite postfix php8.4-soap php8.4-mbstring php8.4-curl; do
+    check "Recommends names $p" 'tr "," "\n" <<< "$rec" | grep -qE "^ *$p( |\$)"'
+done
+check "festival and PHPMailer are not dependencies" '! { field Depends; field Recommends; } | grep -qiE "festival|phpmailer"'
+check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
+check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
-BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Solo scriptlets (%pre, %post, %preun, ...), hasta %files.
-SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# Solo la sección %files.
-FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
+# --- contents (R5, R7, R9, D25) ---
+check "ships the address_book and calendar modules" 'has /var/www/html/modules/address_book/index.php && has /var/www/html/modules/calendar/index.php'
+check "installer directory without version: menu.xml, module.conf, setup/db/db.info" \
+    'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/db/db.info"'
+check "no installer.php shipped (installer=none)" '! awk "{print \$3}" "$T/list" | grep -q "installer\.php$"'
+mc=$T/root$inst/module.conf
+check "module.conf: menu_remove=agenda" 'grep -qx "menu_remove=agenda" "$mc"'
+check "module.conf: db=setup/db" 'grep -qx "db=setup/db" "$mc"'
+check "module.conf: installer=none" 'grep -qx "installer=none" "$mc"'
+check "picture directory is not in the archive (tmpfiles.d creates it)" '! has /var/www/address_book_images/'
+check "tmpfiles.d: /var/www/address_book_images 0755 asterisk" \
+    'grep -Eq "^d /var/www/address_book_images 0755 asterisk asterisk" "$T/root/usr/lib/tmpfiles.d/$P.conf"'
+check "R9: nothing under /usr/local, /tftpboot or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|etc/init\.d)(/|$)"'
+check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
+check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
+check "no executable file (modules and installer data are data)" '! awk "\$1 ~ /^-..x/" "$T/list" | grep -q .'
+check "no conffile" '[ ! -s "$T/ctl/conffiles" ]'
+check "copyright: DEP-5 with the bundled FullCalendar and datetimepicker" \
+    'grep -q "^Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/" "$T/root/usr/share/doc/$P/copyright" && grep -q "fullcalendar.js" "$T/root/usr/share/doc/$P/copyright" && grep -q "bootstrap-datetimepicker.min.js" "$T/root/usr/share/doc/$P/copyright"'
 
-# --- spec: dependencias ---
-refute "spec: no php-PHPMailer (not packaged for EL10)" grep -Eiq '^Requires(\([a-z,]+\))?:.*PHPMailer' <<<"$BODY"
-refute "spec: festival is not a hard dependency" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*festival' <<<"$BODY"
-check "spec: flite recommended (festival is not in EL10)" grep -Eq '^Recommends:[[:space:]]*flite' <<<"$BODY"
-refute "spec: no file requires on /bin or /sbin paths" \
-    grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: requires tlania-framework >= 5.0.0-11" \
-    grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
-check "spec: %post requires tlania-framework (menumerge, dbprocess)" \
-    grep -Eq '^Requires\(post\):[[:space:]]*tlania-framework' <<<"$BODY"
-check "spec: requires tlaniaPBX (AGI_AsteriskManager)" grep -Eq '^Requires:[[:space:]]*tlaniaPBX' <<<"$BODY"
-check "spec: requires php-gd (contact pictures)" grep -Eq '^Requires:[[:space:]]*php-gd' <<<"$BODY"
-check "spec: requires php-pdo (SQLite)" grep -Eq '^Requires:[[:space:]]*php-pdo' <<<"$BODY"
-check "spec: a sendmail provider is recommended" grep -Eq '^Recommends:[[:space:]]*postfix' <<<"$BODY"
-refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
-
-# --- spec: scriptlets ---
-refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
-refute "spec: no /tmp/new_module" grep -q 'new_module' <<<"$BODY"
-refute "spec: no installer.php run as root" grep -q 'installer\.php' <<<"$SCRIPTS"
-refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$SCRIPTS"
-refute "spec: no chown in scriptlets" grep -Eq '(^|[[:space:]])chown[[:space:]]' <<<"$SCRIPTS"
-refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq "[^%]%\{(VERSION|RELEASE|NAME)\}" <<<"$SCRIPTS"
-check "spec: escaped rpm query format" grep -Fq -e "--queryformat='%%{VERSION}-%%{RELEASE}'" <<<"$SCRIPTS"
-check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
-check "spec: %post installs and updates the databases" grep -Eq 'tlania-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$SCRIPTS"
-check "spec: %preun removes the menus only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "spec: release bumped with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-# D5: the renamed package replaces the package of the old name on upgrade
-check "spec: Release 13" grep -Eq '^Release:[[:space:]]*13$' <<<"$BODY"
-check "spec: Obsoletes issabel-agenda < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-agenda < %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: Provides issabel-agenda = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-agenda = %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: changelog entry for 5.0.0-13" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-13$' "$SPEC"
-check "spec: changelog rename entry text" \
-    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 0.1.0 alpha." "$SPEC"
-
-# --- spec: %files ---
-refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
-refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/tlania/module_installer/\*' <<<"$FILES"
-check "%files: owns the address_book module" grep -Eq '^/var/www/html/modules/address_book$' <<<"$FILES"
-check "%files: owns the calendar module" grep -Eq '^/var/www/html/modules/calendar$' <<<"$FILES"
-check "%files: picture directory owned by asterisk" \
-    grep -Eq '^%dir %attr\(0755, *asterisk, *asterisk\) /var/www/address_book_images$' <<<"$FILES"
-check "%files: owns its module_installer directory only" \
-    grep -Eq '^/usr/share/tlania/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
-check "%install: creates the picture directory" grep -Eq '^mkdir -p %\{buildroot\}/var/www/address_book_images$' <<<"$BODY"
-refute "setup: no installer.php left" test -e "$REPO/setup/installer.php"
+# --- maintainer scripts (R4, R5) ---
+check "no own postinst action beyond debhelper (no preinst)" '[ ! -e "$T/ctl/preinst" ]'
+for s in postinst prerm postrm; do
+    [ -f "$T/ctl/$s" ] || continue
+    check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'
+    check "$s: never runs the menu/DB tools (R5)" '! grep -qE "tlania-(menumerge|menuremove|dbprocess)|installer\.php" "$T/ctl/$s"'
+done
+check "postrm handles every case of \$1 (R4)" \
+    'grep -q "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)" "$T/ctl/postrm"'
+check "postrm purge files the purge request and activates the trigger" \
+    'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
+check "postrm purge removes the picture directory only with rmdir (pictures are user data)" \
+    'grep -q "rmdir /var/www/address_book_images" "$T/ctl/postrm" && ! grep -qE "rm -[a-z]*r[a-z]* .*address_book_images" "$T/ctl/postrm"'
+# postrm purge run on a fake root: an empty picture directory goes, a non-empty one stays
+fake() { # <with picture: 0|1> -> prints "kept" or "gone"
+    local r=$T/fake$1; mkdir -p "$r/var/www/address_book_images" "$r/var/lib/tlania/modules"
+    [ "$1" = 1 ] && : > "$r/var/www/address_book_images/1.png"
+    sed -e "s|/var/www/address_book_images|$r/var/www/address_book_images|g" \
+        -e "s|/var/lib/tlania/modules|$r/var/lib/tlania/modules|g" \
+        -e 's|command -v dpkg-trigger|false|' "$T/ctl/postrm" > "$r/postrm"
+    sh "$r/postrm" purge 2>/dev/null || { echo error; return; }
+    [ -f "$r/var/lib/tlania/modules/$P.purge" ] || { echo norequest; return; }
+    if [ -d "$r/var/www/address_book_images" ]; then echo kept; else echo gone; fi
+}
+check "postrm purge: empty picture directory removed, purge request written" '[ "$(fake 0)" = gone ]'
+check "postrm purge: picture directory with a picture kept" '[ "$(fake 1)" = kept ]'
 
 # --- menu.xml ---
-check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
+check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
 
-# --- módulos fuente ---
-refute "module: no PHP4-style constructors" grep -Eq 'function[[:space:]]+(core_AddressBook|core_Calendar|SOAP_AddressBook|SOAP_Calendar)[[:space:]]*\(' \
-    "$AB/libs/core.class.php" "$CAL/libs/core.class.php" \
-    "$AB/scenarios/SOAP_AddressBook.class.php" "$CAL/scenarios/SOAP_Calendar.class.php"
-refute "module: no PHPMailer" grep -rEq "class\.phpmailer|new PHPMailer" "$REPO/modules"
-refute "module: no shell execution (exec, system, passthru, shell_exec, popen, backticks)" \
-    grep -rEq '(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen)[[:space:]]*\(' --include=*.php "$REPO/modules"
-refute "module: no asterisk -rx" grep -rq 'asterisk -rx' --include=*.php "$REPO/modules"
-refute "module: no /sbin/service" grep -rq '/sbin/service' --include=*.php "$REPO/modules"
-refute "module: no AMPMGRPASS (AMI secret from tlania.conf)" grep -rq 'AMPMGRPASS' --include=*.php "$REPO/modules"
-refute "module: no \${} string interpolation" grep -rEq '"[^"]*\$\{[a-z_]' --include=*.php "$REPO/modules"
-refute "calendar js: previewtts is not sent by GET" grep -Eq "\\\$\.get\([^)]*previewtts" "$CAL/themes/default/js/javascript.js"
-check "calendar js: X-CSRF-Token header on changes" grep -q 'X-CSRF-Token' "$CAL/themes/default/js/javascript.js"
-check "address book js: token sent with call and transfer" grep -q 'agenda_csrf' "$AB/themes/default/js/javascript.js"
-refute "address book: no inline onclick with contact ids" grep -q "onclick='callContact" "$AB/index.php"
-check "ical: SUMMARY escaped" grep -q 'SUMMARY:{$event->ical_title}' "$CAL/themes/default/icalout.tpl"
-
-for f in $(find "$REPO/modules" "$REPO/setup" "$REPO/tests" -name '*.php' -o -name '*.lang' 2>/dev/null); do
-    check "php -l ${f#"$REPO"/}" php -l "$f"
-done
-for f in "$AB/themes/default/js/javascript.js" "$CAL/themes/default/js/javascript.js"; do
-    if command -v node >/dev/null 2>&1; then check "node --check ${f#"$REPO"/}" node --check "$f"; fi
-done
-
-# %pre guarda la versión anterior sin salto de línea (rpm --queryformat);
-# "read -r preversion < file || preversion=''" la perdía y cada actualización de base de
-# datos se omitía silenciosamente en las actualizaciones RPM (encontrado en un servidor real).
-pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | head -1)
-pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
-pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"
-check "spec %post: reads the previous version written without newline (got '$pv')" test "$pv" = "5.0.0-7"
-
-if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
-[ "$fails" -eq 0 ]
+# --- module sources ---
+check "module: no PHP4-style constructors" '! grep -Eq "function[[:space:]]+(core_AddressBook|core_Calendar|SOAP_AddressBook|SOAP_Calendar)[[:space:]]*\(" "$AB/libs/core.class.php" "$CAL/libs/core.class.php" "$AB/scenarios/SOAP_AddressBook.class.php" "$CAL/scenarios/SOAP_Calendar.class.php"'
+check "module: no PHPMailer" '! grep -rEq "class\.phpmailer|new PHPMailer" "$top/modules"'
+check "module: no shell execution (exec, system, passthru, shell_exec, popen)" \
+    '! grep -rEq "(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen)[[:space:]]*\(" --include=*.php "$top/modules"'
+check "module: no asterisk -rx" '! grep -rq "asterisk -rx" --include=*.php "$top/modules"'
+check "module: no /sbin/service" '! grep -rq "/sbin/service" --include=*.php "$top/modules"'
+check "module: no AMPMGRPASS (AMI secret from tlania.conf)" '! grep -rq AMPMGRPASS --include=*.php "$top/modules"'
+check "module: no \${} string interpolation" '! grep -rEq "\"[^\"]*\\\$\{[a-z_]" --include=*.php "$top/modules"'
+check "calendar js: previewtts is not sent by GET" '! grep -Eq "\\\$\.get\([^)]*previewtts" "$CAL/themes/default/js/javascript.js"'
+check "calendar js: X-CSRF-Token header on changes" 'grep -q X-CSRF-Token "$CAL/themes/default/js/javascript.js"'
+check "address book js: token sent with call and transfer" 'grep -q agenda_csrf "$AB/themes/default/js/javascript.js"'
+check "address book: no inline onclick with contact ids" '! grep -q "onclick='"'"'callContact" "$AB/index.php"'
+check "ical: SUMMARY escaped" 'grep -q "SUMMARY:{\$event->ical_title}" "$CAL/themes/default/icalout.tpl"'
+while IFS= read -r f; do
+    check "php -l ${f#"$top"/}" 'php -l "$f"'
+done < <(find "$top/modules" "$top/setup" "$top/tests" \( -name '*.php' -o -name '*.lang' \) 2>/dev/null | sort)
+finish

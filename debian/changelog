@@ -1,0 +1,13 @@
+tlania-agenda (5.0.0.14) trixie; urgency=medium
+
+  * First Debian package (Phase 15, T15.4d). Version 5.0.0.14 continues the
+    RPM numbering (last RPM: 5.0.0-13, decision D24).
+  * Menus and databases (address_book.db, calendar.db) through the
+    tlania-framework dpkg trigger (module.conf, D25); databases deleted only
+    on purge (D40).
+  * /var/www/address_book_images (asterisk 0755) is created by tmpfiles.d
+    instead of the RPM %attr; purge removes it only when it is empty (the
+    contact pictures are user data).
+  * Obsoletes/Provides of issabel-agenda and elastix-agenda dropped (R3).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000

@@ -1,0 +1,1 @@
+tlania-agenda  # Depends: tlaniapbx, whose repository the workflow does not clone (parent gap); installed at the T15.5 seam and by tests/deb_lifecycle_test.sh

@@ -1,0 +1,2 @@
+# contact pictures uploaded through the address book (the web server runs as asterisk)
+d /var/www/address_book_images 0755 asterisk asterisk -

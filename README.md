@@ -51,9 +51,40 @@ forks `framework`, `tlaniaPBX`, `pbx` y `system`.
   omisión (`$arrConfModule['gravatar']` en `address_book/configs/default.conf.php`; tiempo
   máximo de 3 s).
 
-**Pruebas:** `php tests/agenda_test.php` y `bash tests/packaging_test.sh` (sin Asterisk ni
-bases de datos: AMI y paloDB se sustituyen por dobles de prueba).
+**Pruebas:** `php tests/agenda_test.php` (sin Asterisk ni bases de datos: AMI y paloDB se
+sustituyen por dobles de prueba).
 
+
+Paquete Debian (rama `debian13`)
+----
+
+En Debian 13 el módulo se publica como el paquete `tlania-agenda` (`all`, versión `5.0.0.14`,
+que continúa la numeración del RPM 5.0.0-13). El directorio `debian/` vive junto al código
+(formato `3.0 (native)`).
+
+- **Menús y bases de datos:** el paquete instala `/usr/share/tlania/module_installer/tlania-agenda/`
+  (`menu.xml`, `module.conf`, `setup/db`) y el activador de dpkg de `tlania-framework` hace el
+  resto: menús (`agenda`, `calendar`, `address_book`) y bases `address_book.db` y
+  `calendar.db`. Al quitar el paquete se borran los menús; las bases solo se borran con
+  `purge`.
+- **Fotos de contactos:** `/var/www/address_book_images` (`asterisk`, 0755) lo crea
+  `tmpfiles.d`. `purge` lo borra solo si está vacío: las fotos subidas son datos del usuario
+  y se conservan (el `postrm` avisa dónde quedan).
+- **Dependencias:** `tlania-framework`, `tlania-config-helpers`, `tlaniapbx`, `php8.4-gd` y
+  `php8.4-sqlite3`; recomienda `flite`, `postfix`, `php8.4-soap`, `php8.4-mbstring` y
+  `php8.4-curl`.
+
+Construcción e instalación (necesita los paquetes de Tlania de los que depende):
+
+    sudo apt-get build-dep ./
+    dpkg-buildpackage -us -uc -b
+    sudo apt-get install ../tlania-agenda_5.0.0.14_all.deb
+
+**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/packaging_test.sh` (campos de control,
+contenido, `module.conf` y scripts del mantenedor del `.deb`, más las comprobaciones de las
+fuentes). `tests/deb_lifecycle_test.sh` recorre instalación, actualización, retirada,
+reinstalación y purga con datos sembrados; necesita systemd como PID 1 (contenedor
+`tlania/base:deb13-clean`), por eso la CI lo salta.
 
 License
 ----
