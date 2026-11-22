@@ -8,6 +8,6 @@ tlania-agenda (5.0.0.14) trixie; urgency=medium
   * /var/www/address_book_images (asterisk 0755) is created by tmpfiles.d
     instead of the RPM %attr; purge removes it only when it is empty (the
     contact pictures are user data).
-  * Obsoletes/Provides of issabel-agenda and elastix-agenda dropped (R3).
+  * Obsoletes/Provides of the old package names dropped (R3).
 
  -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
