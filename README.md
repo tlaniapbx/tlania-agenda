@@ -1,95 +1,86 @@
-```
-  ___               _          _ 
- |_ _|___ ___  __ _| |__   ___| |
-  | |/ __/ __|/ _` | '_ \ / _ \ |
-  | |\__ \__ \ (_| | |_) |  __/ |
- |___|___/___/\__,_|_.__/ \___|_|
-```
+<p align="center">
+  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+</p>
 
-Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
+<h1 align="center">Agenda de Tlania</h1>
 
-Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
+<p align="center">
+  <strong>Contactos y calendario de la central, con llamadas a un clic.</strong><br>
+  Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
+  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+</p>
 
-Agenda
+> **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
+> punta, pero todavía puede cambiar y tener errores. Recomendamos probarla en equipos de prueba
+> y no en una central que esté dando servicio. Los comentarios y reportes de errores son
+> bienvenidos.
+
+<p align="center">
+  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+</p>
+
+## ¿Qué es?
+
+La **Agenda** reúne la libreta de direcciones y el calendario de cada usuario de Tlania. Desde
+la consola web se guardan contactos, se agendan eventos y se llama a cualquiera sin marcar el
+número a mano.
+
+## ¿Qué permite hacer?
+
+- **Libreta de direcciones:** contactos internos (las extensiones) y externos, con foto,
+  privados o compartidos con todos.
+- **Llamar y transferir con un clic:** la central llama primero a su teléfono y luego al
+  contacto.
+- **Importar y exportar** contactos en hojas de cálculo (CSV), y un directorio listo para el
+  softphone MicroSIP.
+- **Calendario:** eventos con aviso por correo y llamada de recordatorio a su extensión, con un
+  mensaje leído por voz.
+- **Integración con otros sistemas:** la agenda y el calendario ofrecen interfaces de
+  programación (SOAP y REST).
+
+## Dentro de Tlania
+
+La Agenda aparece en el menú de la consola web de Tlania. Usa las extensiones de la central y
+el correo del sistema para los avisos.
+
+Como todo Tlania, habla español de México de serie: los mensajes de voz que escuchan quienes
+llaman los pone **Tania**, la mascota del proyecto (ver [tlania-sounds-es-mx](https://github.com/tlaniapbx/tlania-sounds-es-mx)).
+
+## Cómo obtenerlo
+
+Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o con la
+**instalación por red** sobre un Debian 13 recién instalado; las instrucciones, descargas y el
+manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
+navegador y se mantiene al día con las actualizaciones del sistema.
+
+## Sobre qué funciona
+
+Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
+**PHP 8.4** y **MariaDB**.
+
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
+y **1.0.0** será la primera estable; los detalles están en el README de
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
+
+## Basado en Issabel 5
+
+Este componente continúa el trabajo de **Issabel 5**. Se conservan las licencias y los avisos
+de autoría del software original; el proyecto se renovó para una plataforma actual y lleva
+ahora el nombre de Tlania.
+
+## El proyecto Tlania
+
+Agenda de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
+web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
+telefonía, las voces de Tania y la distribución completa con su instalador y su manual
+([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+
+**Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Licencia
 ----
 
-Agenda de Tlania: libreta de direcciones (contactos externos e internos, llamar y transferir
-con un clic, importación y exportación CSV, directorio para MicroSIP) y calendario (eventos con
-aviso por correo y llamada recordatorio con texto a voz). Ambos módulos tienen API SOAP y REST.
-
-Modernización (rama `modernization`)
-----
-
-Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + Asterisk 24**, junto con los
-forks `framework`, `tlaniaPBX`, `pbx` y `system`.
-
-- **Empaquetado:** sin `php-PHPMailer` (no existe en EL10); `festival` pasa a `Recommends`.
-  Sin copias en `/tmp` ni instalador como root: el `%post` registra los menús y crea o
-  actualiza las bases con `tlania-dbprocess`. El RPM solo es dueño de sus dos módulos y del
-  directorio de fotos `/var/www/address_book_images` (del usuario `asterisk`). Requiere
-  `tlania-framework >= 5.0.0-6`, `tlaniaPBX`, `php-gd` y `php-pdo`.
-- **PHP 8.5:** constructores `__construct`; las clases SOAP envuelven a las clases `core_*`
-  en vez de heredarlas (PHP 8 rechaza las firmas incompatibles), sin cambiar las operaciones
-  SOAP; sin `count()` sobre `false`/`null` ni índices fuera de rango.
-- **Asterisk 24:** llamar y transferir van por AMI (`127.0.0.1`, usuario `admin`, clave de
-  `/etc/tlania.conf`). La transferencia busca el canal del usuario y su par puenteado con
-  `CoreShowChannels` y lo redirige con `Redirect` (antes: `asterisk -rx | grep`). El estado de
-  festival se consulta con `systemctl`. El texto a voz usa `picotts.agi` si existe, si no
-  festival, y si no hay ninguno avisa. Los archivos de llamada se escriben en
-  `/var/spool/asterisk/tmp` y se renombran a `outgoing` (sin `system("mv")`).
-- **Correo:** las notificaciones salen por `/usr/sbin/sendmail -t -i` (argv, sin shell) con
-  cabeceras MIME/RFC 2047 y el `.ics` adjunto; las direcciones con saltos de línea se
-  rechazan.
-- **Seguridad:** todo número que llega a AMI se valida (solo dígitos, `*` y `#`); token CSRF
-  en guardar, borrar, importar, llamar, transferir, probar texto a voz (solo POST) y en las
-  peticiones REST hechas con la sesión del navegador (cabecera `X-CSRF-Token`; los clientes
-  con autenticación HTTP Basic no cambian). Los recordatorios y la prueba de voz solo llaman a
-  extensiones internas (tabla `devices`), nunca a números externos. Solo el dueño cambia un
-  contacto externo. El directorio MicroSIP lista los contactos propios y los públicos. La
-  exportación CSV va entrecomillada y neutraliza fórmulas (`=`, `+`, `-`, `@`). Las fotos se
-  validan por contenido y se guardan con nombre generado. Gravatar queda desactivado por
-  omisión (`$arrConfModule['gravatar']` en `address_book/configs/default.conf.php`; tiempo
-  máximo de 3 s).
-
-**Pruebas:** `php tests/agenda_test.php` (sin Asterisk ni bases de datos: AMI y paloDB se
-sustituyen por dobles de prueba).
-
-
-Paquete Debian (rama `debian13`)
-----
-
-En Debian 13 el módulo se publica como el paquete `tlania-agenda` (`all`, versión `5.0.0.14`,
-que continúa la numeración del RPM 5.0.0-13). El directorio `debian/` vive junto al código
-(formato `3.0 (native)`).
-
-- **Menús y bases de datos:** el paquete instala `/usr/share/tlania/module_installer/tlania-agenda/`
-  (`menu.xml`, `module.conf`, `setup/db`) y el activador de dpkg de `tlania-framework` hace el
-  resto: menús (`agenda`, `calendar`, `address_book`) y bases `address_book.db` y
-  `calendar.db`. Al quitar el paquete se borran los menús; las bases solo se borran con
-  `purge`.
-- **Fotos de contactos:** `/var/www/address_book_images` (`asterisk`, 0755) lo crea
-  `tmpfiles.d`. `purge` lo borra solo si está vacío: las fotos subidas son datos del usuario
-  y se conservan (el `postrm` avisa dónde quedan).
-- **Dependencias:** `tlania-framework`, `tlania-config-helpers`, `tlaniapbx`, `php8.4-gd` y
-  `php8.4-sqlite3`; recomienda `flite`, `postfix`, `php8.4-soap`, `php8.4-mbstring` y
-  `php8.4-curl`.
-
-Construcción e instalación (necesita los paquetes de Tlania de los que depende):
-
-    sudo apt-get build-dep ./
-    dpkg-buildpackage -us -uc -b
-    sudo apt-get install ../tlania-agenda_5.0.0.14_all.deb
-
-**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/packaging_test.sh` (campos de control,
-contenido, `module.conf` y scripts del mantenedor del `.deb`, más las comprobaciones de las
-fuentes). `tests/deb_lifecycle_test.sh` recorre instalación, actualización, retirada,
-reinstalación y purga con datos sembrados; necesita systemd como PID 1 (contenedor
-`tlania/base:deb13-clean`), por eso la CI lo salta.
-
-License
-----
-
-GPLv2 or Later
+GPLv2 o posterior. Texto oficial del aviso de licencia:
 
 >This program is free software; you can redistribute it and/or
 >modify it under the terms of the GNU General Public License
@@ -105,16 +96,28 @@ GPLv2 or Later
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-### jQuery 3 (noviembre 2026)
+Ver también `LICENSE`, `NOTICE` y las cabeceras de cada archivo.
 
-Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). El calendario funciona con jQuery 3 y jQuery UI 1.14 (FullCalendar y datetimepicker parchados, casillas con checkboxradio).
-- Recordatorios por llamada: usan flite (vía `tlania-tts.agi`) cuando está instalado, igual que la prueba de voz; antes siempre usaban Festival, que EL10 no trae, y la llamada salía sin audio.
-- RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
-- Agenda: un contacto privado ya no cambia ni borra el nombre de llamada entrante que ven todos (`cidname/<número>`).
+Los componentes de terceros incluidos conservan su propia licencia; la lista completa, con
+sus versiones y licencias, está en `THIRD_PARTY.md`.
 
-Créditos y licencia
+Aviso sobre terceros
 ----
 
-Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver la etiqueta `License` del paquete y las cabeceras de cada archivo).
+Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
+respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
+registradas de Digium, Inc.
 
-La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+Créditos
+----
+
+Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
+Este repositorio conserva las licencias y los avisos de copyright del software original.
+
+Tlania es desarrollada por **Evert Daniel Romero Garrido**
+([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+
+Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
+**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
+actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
+migración desde Issabel 5 y la documentación.
