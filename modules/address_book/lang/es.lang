@@ -94,5 +94,9 @@ $arrLangModule=array(
 "Invalid phone number" => "Número telefónico inválido",
 "Invalid device" => "Dispositivo inválido",
 "Invalid or expired form, please reload the page and try again" => "Formulario inválido o expirado, recargue la página e intente de nuevo",
+"Can't exist a Phone Number/Work's Phone Number empty. Line" => "No puede haber un Teléfono/Teléfono de trabajo vacío. Línea",
+"Invalid phone number/Work's phone number . Line" => "Teléfono/Teléfono de trabajo no válido. Línea",
+"contact_admin" => "No hay ningún número de extensión asociado al usuario actual. Pida al administrador que le asigne una extensión",
+"Error when connecting to Asterisk Manager" => "Error al conectar con Asterisk Manager",
 );
 ?>

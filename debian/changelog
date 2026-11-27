@@ -1,3 +1,10 @@
+tlania-agenda (5.0.0.16) trixie; urgency=medium
+
+  * Spanish translations for the calendar (23 strings) and the address book
+    (4). New tests/lang_es_coverage_test.php checks every _tr() string.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:18:19 +0000
+
 tlania-agenda (5.0.0.15) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
