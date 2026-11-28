@@ -1,0 +1,215 @@
+version = 1
+SPDX-PackageName = "tlania-agenda"
+SPDX-PackageSupplier = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-PackageDownloadLocation = "https://github.com/tlaniapbx/tlania-agenda"
+
+# Covers ONLY files that carry no SPDX tag. Files with in-file SPDX tags are never overridden
+# (precedence = closest). A license is mapped only where the file's own notice or a vendored
+# component's own license text supports it (S19); everything else is LicenseRef-Tlania-Unresolved.
+# See docs/legal/PROVENANCE.md and tlania-distro/reports/license-audit/unresolved-licenses.csv.
+
+# Own notice: Elastix-era PaloSanto banner '(GPL) Version 2 (the License)', no later-version clause => GPL-2.0-only (S19)
+[[annotations]]
+path = [
+  "modules/address_book/lang/bg.lang",
+  "modules/address_book/lang/en.lang",
+  "modules/address_book/lang/es.lang",
+  "modules/address_book/lang/fr.lang",
+  "modules/address_book/lang/ru.lang",
+  "modules/address_book/lang/uk.lang",
+  "modules/calendar/lang/bg.lang",
+  "modules/calendar/lang/en.lang",
+  "modules/calendar/lang/es.lang",
+  "modules/calendar/lang/fr.lang",
+  "modules/calendar/lang/ru.lang",
+  "modules/calendar/scenarios/soap.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright (c) 2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Own notice: Elastix-era PaloSanto banner '(GPL) Version 2 (the License)', no later-version clause => GPL-2.0-only (S19)
+[[annotations]]
+path = [
+  "modules/address_book/lang/fa.lang",
+  "modules/calendar/lang/fa.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright (c) 2019 Issabel Foundation", "Copyright (c) 2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Own notice: Elastix-era PaloSanto banner '(GPL) Version 2 (the License)', no later-version clause => GPL-2.0-only (S19)
+[[annotations]]
+path = [
+  "modules/calendar/lang/uk.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright (c) 2017 Issabel Foundation", "Copyright (c) 2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# FullCalendar 1.6.4: header names only a URL, no license; Tlania jQuery-3 patch
+[[annotations]]
+path = [
+  "modules/calendar/themes/default/js/fullcalendar.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["(c) 2013 Adam Shaw", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# FullCalendar 1.6.4 stylesheet: header names only a URL, no license
+[[annotations]]
+path = [
+  "modules/calendar/themes/default/css/fullcalendar.css",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["(c) 2013 Adam Shaw"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# own header: Licensed under the Apache License v2.0 (UTF-16LE file)
+[[annotations]]
+path = [
+  "modules/calendar/themes/default/css/bootstrap-datetimepicker.min.css",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright 2012 Stefan Petre", "Improvements by Andrew Rowls"]
+SPDX-License-Identifier = "Apache-2.0"
+
+# the JS carries no license notice; same component as the Apache-2.0 stylesheet; holders from that stylesheet
+[[annotations]]
+path = [
+  "modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright 2012 Stefan Petre", "Improvements by Andrew Rowls"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# Original Tlania documents written for the license audit; license of the combined work (S19)
+[[annotations]]
+path = [
+  "COPYRIGHT.md",
+  "docs/legal/PROVENANCE.md",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Official Tlania logo and greca art: no per-asset license evidence (media-inventory MED-01); no license granted by this placeholder
+[[annotations]]
+path = [
+  "docs/images/cenefa-greca-escalonada-01.webp",
+  "docs/images/tlania-logo.webp",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Evert Daniel Romero Garrido (declared holder; creation not documented)"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# Files with no header, notice or sidecar: license not determined (classes L/M); media and inherited UI images per media-inventory MED-12
+[[annotations]]
+path = [
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/noinstall",
+  ".github/ci/siblings",
+  ".github/ci/skip",
+  ".github/workflows/deb13.yml",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "NOTICE",
+  "README.md",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/rules",
+  "debian/source/format",
+  "debian/tlania-agenda.install",
+  "debian/tlania-agenda.lintian-overrides",
+  "debian/tlania-agenda.postrm",
+  "debian/tlania-agenda.tmpfiles",
+  "menu.xml",
+  "module.conf",
+  "modules/address_book/help/en.hlp",
+  "modules/address_book/help/es.hlp",
+  "modules/address_book/help/uk.hlp",
+  "modules/address_book/images/Icon-user.png",
+  "modules/address_book/images/Icon-user_Thumbnail.png",
+  "modules/address_book/images/address_book.png",
+  "modules/address_book/images/call.png",
+  "modules/address_book/images/contact.png",
+  "modules/address_book/images/es_hlp_address1.png",
+  "modules/address_book/images/es_hlp_address2.png",
+  "modules/address_book/images/es_hlp_address3.png",
+  "modules/address_book/images/es_hlp_address4.png",
+  "modules/address_book/images/es_hlp_address5.png",
+  "modules/address_book/images/hlp_address1.png",
+  "modules/address_book/images/hlp_address2.png",
+  "modules/address_book/images/hlp_address3.png",
+  "modules/address_book/images/hlp_address4.png",
+  "modules/address_book/images/hlp_address5.png",
+  "modules/address_book/images/public.png",
+  "modules/address_book/images/public_edit.png",
+  "modules/address_book/images/uk_hlp_address1.png",
+  "modules/address_book/images/uk_hlp_address2.png",
+  "modules/address_book/images/uk_hlp_address3.png",
+  "modules/address_book/images/uk_hlp_address4.png",
+  "modules/address_book/images/uk_hlp_address5.png",
+  "modules/address_book/scenarios/soap.php",
+  "modules/address_book/themes/default/filter_adress_book.tpl",
+  "modules/address_book/themes/default/js/javascript.js",
+  "modules/address_book/themes/default/new_adress_book.tpl",
+  "modules/calendar/help/en.hlp",
+  "modules/calendar/help/es.hlp",
+  "modules/calendar/help/uk.hlp",
+  "modules/calendar/images/agenda_calendar.png",
+  "modules/calendar/images/delete.png",
+  "modules/calendar/images/es_hlp_calendar.png",
+  "modules/calendar/images/es_hlp_dayEvent.png",
+  "modules/calendar/images/es_hlp_export_ical.png",
+  "modules/calendar/images/es_hlp_monthEvent.png",
+  "modules/calendar/images/es_hlp_newEvent.png",
+  "modules/calendar/images/es_hlp_newEvent2.png",
+  "modules/calendar/images/es_hlp_viewEvent.png",
+  "modules/calendar/images/es_hlp_weekEvent.png",
+  "modules/calendar/images/hlp_calendar.png",
+  "modules/calendar/images/hlp_dayEvent.png",
+  "modules/calendar/images/hlp_export_ical.png",
+  "modules/calendar/images/hlp_monthEvent.png",
+  "modules/calendar/images/hlp_newEvent.png",
+  "modules/calendar/images/hlp_newEvent2.png",
+  "modules/calendar/images/hlp_viewEvent.png",
+  "modules/calendar/images/hlp_weekEvent.png",
+  "modules/calendar/images/select2.png",
+  "modules/calendar/images/speaker.png",
+  "modules/calendar/themes/default/address_book_list.tpl",
+  "modules/calendar/themes/default/calendar_event_dialog.tpl",
+  "modules/calendar/themes/default/calendar_gui.tpl",
+  "modules/calendar/themes/default/css/styles.css",
+  "modules/calendar/themes/default/emailbody.tpl",
+  "modules/calendar/themes/default/filter_adress_book.tpl",
+  "modules/calendar/themes/default/icalout.tpl",
+  "modules/calendar/themes/default/js/javascript.js",
+  "setup/db/db.info",
+  "setup/db/install/address_book/1_schema.sql",
+  "setup/db/install/calendar/1_schema.sql",
+  "setup/db/update/address_book/version_sql/1_2.0.0-1_2.0.0-22.sql",
+  "setup/db/update/address_book/version_sql/2_2.4.0-3_2.4.0-4.sql",
+  "setup/db/update/address_book/version_sql/3_2.4.0-4_2.4.0-5.sql",
+  "setup/db/update/calendar/version_sql/1_2.0.0-1_2.0.0-22.sql",
+  "setup/db/update/calendar/version_sql/2_2.0.0-22_2.0.0-26.sql",
+  "tests/agenda_test.php",
+  "tests/backlog_fixes_test.php",
+  "tests/deb_lifecycle_test.sh",
+  "tests/gui_fixes_test.php",
+  "tests/jquery3_compat_test.php",
+  "tests/lang_es_coverage_test.php",
+  "tests/no_external_endpoints_test.sh",
+  "tests/no_issabel/keep.txt",
+  "tests/no_issabel/no_issabel_check.py",
+  "tests/no_issabel_test.sh",
+  "tests/packaging_test.sh",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["NOASSERTION"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
