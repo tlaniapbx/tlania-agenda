@@ -3,14 +3,14 @@ tlania-agenda (5.0.0.16) trixie; urgency=medium
   * Spanish translations for the calendar (23 strings) and the address book
     (4). New tests/lang_es_coverage_test.php checks every _tr() string.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:18:19 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:18:19 +0000
 
 tlania-agenda (5.0.0.15) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
     Source fields point at github.com/tlaniapbx.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
 
 tlania-agenda (5.0.0.14) trixie; urgency=medium
 
@@ -24,4 +24,4 @@ tlania-agenda (5.0.0.14) trixie; urgency=medium
     contact pictures are user data).
   * Obsoletes/Provides of the old package names dropped (R3).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
