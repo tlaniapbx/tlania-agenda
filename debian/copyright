@@ -20,6 +20,8 @@ Files: modules/calendar/themes/default/js/fullcalendar.js
        modules/calendar/themes/default/css/fullcalendar.css
 Copyright: 2013 Adam Shaw
 License: Expat
+Comment: The bundled file headers name no license (only a URL); Expat is the upstream
+ license as understood, not verified offline. Pending review (THIRD_PARTY.md).
 
 Files: modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js
        modules/calendar/themes/default/css/bootstrap-datetimepicker.min.css
