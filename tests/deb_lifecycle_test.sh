@@ -18,25 +18,25 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text later, in eval (variables are read there)
-# Install, upgrade, remove, reinstall and purge of the tlania-agenda .deb on a booted Debian 13
-# system (systemd as PID 1, root, apt able to reach a Debian mirror): T15.4d Verify.
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evalúa el texto de su condición más tarde, con eval (ahí se leen las variables)
+# Instalación, actualización, remoción, reinstalación y purga del .deb de tlania-agenda en un sistema Debian 13
+# iniciado (systemd como PID 1, root, apt con acceso a un espejo de Debian).
 #
-#   TLANIA_DEB_DIR=<dir with the .deb files> tests/deb_lifecycle_test.sh
+#   TLANIA_DEB_DIR=<directorio con los archivos .deb> tests/deb_lifecycle_test.sh
 #
-# Destructive for the system it runs on: run it only in a throwaway container started from
-# tlania/base:deb13-clean (listed in .github/ci/skip: the CI container has no systemd as PID 1).
-# tlania-framework and tlania-config-helpers come from $TLANIA_DEB_DIR/siblings when they are
-# not installed; tlaniapbx, when neither installed nor in $TLANIA_DEB_DIR, is replaced by an
-# empty stand-in package built here (the module pass does not need it). Asserts, with a seeded
-# calendar event, contact and contact picture:
-# - install: the framework pass applies the module (menus, address_book.db, calendar.db,
-#   record); /var/www/address_book_images asterisk 0755 (tmpfiles.d);
-# - upgrade (same .deb reinstalled, the upgrade code path) keeps the seeded data;
-# - remove: menus gone, databases and pictures kept, record "removed";
-# - reinstall: the pass updates (never installs over the kept databases), data intact;
-# - purge: databases and record gone, the picture directory kept while it holds a picture;
-#   a second purge with an empty picture directory removes it.
+# Destructiva para el sistema donde se ejecuta: ejecútela solo en un contenedor desechable iniciado desde
+# tlania/base:deb13-clean (listada en .github/ci/skip: el contenedor de CI no tiene systemd como PID 1).
+# tlania-framework y tlania-config-helpers provienen de $TLANIA_DEB_DIR/siblings cuando no están
+# instalados; tlaniapbx, cuando no está instalado ni en $TLANIA_DEB_DIR, se sustituye por un
+# paquete vacío de sustitución construido aquí (la fase de módulos no lo necesita). Verifica, con un
+# evento de calendario, un contacto y una imagen de contacto sembrados:
+# - instalación: la fase del framework aplica el módulo (menús, address_book.db, calendar.db,
+#   registro); /var/www/address_book_images asterisk 0755 (tmpfiles.d);
+# - actualización (el mismo .deb reinstalado, la ruta de código de actualización) conserva los datos sembrados;
+# - remoción: los menús desaparecen, las bases de datos y las imágenes se conservan, el registro queda "removed";
+# - reinstalación: la fase actualiza (nunca instala sobre las bases de datos conservadas), los datos quedan intactos;
+# - purga: las bases de datos y el registro desaparecen, el directorio de imágenes se conserva mientras contenga una imagen;
+#   una segunda purga con el directorio de imágenes vacío lo elimina.
 set -u
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
@@ -62,8 +62,8 @@ menus() { sqlite3 $DB/menu.db "select count(*) from menu where id in ('agenda','
 event() { sqlite3 $DB/calendar.db "select count(*) from events where subject='lifecycle-seed'"; }
 contact() { sqlite3 $DB/address_book.db "select count(*) from contact where name='lifecycle-seed'"; }
 
-# stand-ins for the Tlania packages this test does not exercise
-stub() { # <package> <version>
+# paquetes de sustitución para los paquetes de Tlania que esta prueba no ejercita
+stub() { # <paquete> <versión>
     dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed' && return 0
     ls "$D/$1"_*.deb "$D/siblings/$1"_*.deb >/dev/null 2>&1 && return 0
     mkdir -p "$T/stub-$1/DEBIAN"
@@ -78,7 +78,7 @@ for f in "$D"/siblings/tlania-config-helpers_*.deb "$D"/siblings/tlania-framewor
     [ -f "$f" ] && sibs="$sibs $f"
 done
 
-# --- install ---
+# --- instalación ---
 apt-get -qq update > "$T/update.log" 2>&1 || true
 apt-get -y -q install $sibs $extra "$deb" > "$T/install.log" 2>&1; rc=$?
 check "apt-get install resolves every dependency (rc=$rc)" '[ $rc = 0 ]'
@@ -90,20 +90,20 @@ check "address_book.db and calendar.db created by the pass" '[ -s $DB/address_bo
 check "picture directory asterisk:asterisk 0755 (tmpfiles.d)" '[ "$(stat -c "%U:%G %a" $IMG)" = "asterisk:asterisk 755" ]'
 check "tlania-module-sync --check exits 0" 'tlania-module-sync --check'
 
-# seeded user data: a calendar event, a contact and its picture (written as the web user)
+# datos de usuario sembrados: un evento de calendario, un contacto y su imagen (escritos como el usuario web)
 sqlite3 $DB/calendar.db "insert into events (uid, subject) values (1, 'lifecycle-seed')"
 sqlite3 $DB/address_book.db "insert into contact (name, iduser) values ('lifecycle-seed', 1)"
 runuser -u asterisk -- sh -c ": > $IMG/lifecycle-seed.png"
 check "seed: event and contact rows written" '[ "$(event)" = 1 ] && [ "$(contact)" = 1 ]'
 
-# --- upgrade: the same .deb again takes the upgrade path ($2 = installed version) ---
+# --- actualización: el mismo .deb de nuevo toma la ruta de actualización ($2 = versión instalada) ---
 dpkg -i "$deb" > "$T/upgrade.log" 2>&1; rc=$?
 check "upgrade succeeds (rc=$rc)" '[ $rc = 0 ]'
 check "upgrade: event, contact and picture kept" '[ "$(event)" = 1 ] && [ "$(contact)" = 1 ] && [ -f $IMG/lifecycle-seed.png ]'
 check "upgrade: menus still there" '[ "$(menus)" = 3 ]'
 
-# --- remove ---
-# tlania-menuremove needs the ACL tables of tlania-system (framework defect, guide 6.4)
+# --- remoción ---
+# tlania-menuremove necesita las tablas ACL de tlania-system (defecto del framework)
 if [ -z "$(sqlite3 $DB/acl.db "select name from sqlite_master where name='acl_user_profile'")" ]; then
     sqlite3 $DB/acl.db "CREATE TABLE IF NOT EXISTS acl_profile_properties (id_profile INTEGER NOT NULL,
         property VARCHAR(32) NOT NULL, value VARCHAR(256), PRIMARY KEY (id_profile, property));
@@ -117,7 +117,7 @@ check "remove: databases, event, contact and picture kept (D40)" \
     '[ "$(event)" = 1 ] && [ "$(contact)" = 1 ] && [ -f $IMG/lifecycle-seed.png ]'
 check "remove: record kept as removed" '[ -e /var/lib/tlania/modules/$P.removed ]'
 
-# --- reinstall after remove: update, never install over the kept databases ---
+# --- reinstalación tras la remoción: actualiza, nunca instala sobre las bases de datos conservadas ---
 n0=$(wc -l < $SLOG)
 dpkg -i "$deb" > "$T/reinstall.log" 2>&1; rc=$?
 check "reinstall succeeds (rc=$rc)" '[ $rc = 0 ]'
@@ -125,7 +125,7 @@ check "reinstall: the pass logs update for $P, never install" \
     'tail -n +$((n0 + 1)) $SLOG | grep "$P" | grep -q update && ! tail -n +$((n0 + 1)) $SLOG | grep "$P" | grep -qw install'
 check "reinstall: menus back, data intact" '[ "$(menus)" = 3 ] && [ "$(event)" = 1 ] && [ "$(contact)" = 1 ]'
 
-# --- purge with a picture kept ---
+# --- purga con una imagen conservada ---
 dpkg --purge $P > "$T/purge.log" 2>&1; rc=$?
 check "purge succeeds (rc=$rc)" '[ $rc = 0 ]'
 check "purge: address_book.db and calendar.db dropped by the pass" '[ ! -e $DB/address_book.db ] && [ ! -e $DB/calendar.db ]'
@@ -134,7 +134,7 @@ check "purge: picture directory kept while it holds a picture (user data)" '[ -f
 check "purge: says where the pictures stay" 'grep -q "contact pictures kept in $IMG" "$T/purge.log"'
 check "purge: tlania-module-sync --check exits 0" 'tlania-module-sync --check'
 
-# --- install and purge again with no picture: the empty directory goes ---
+# --- instalación y purga de nuevo sin imagen: el directorio vacío se elimina ---
 rm -f $IMG/lifecycle-seed.png
 dpkg -i "$deb" > "$T/install2.log" 2>&1 && dpkg --purge $P > "$T/purge2.log" 2>&1; rc=$?
 check "second install and purge succeed (rc=$rc)" '[ $rc = 0 ]'

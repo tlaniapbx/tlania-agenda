@@ -24,7 +24,7 @@
  * Prueba de regresión del port de la agenda (address_book + calendar) a PHP 8.5,
  * Asterisk 24 y EL10.
  *
- * Covered:
+ * Cubre:
  *  - AMI: formas de Originate (click-to-call) y Redirect (transferencia) (par puenteado
  *    encontrado con CoreShowChannels), Exten/Channel/CallerID hostiles rechazados,
  *    cidname DBPut sin saltos de línea, conexión mediante 127.0.0.1/admin.
@@ -142,7 +142,7 @@ function require_if($file)
     return TRUE;
 }
 
-/* ----------------------------------------------------------------- fakes */
+/* ----------------------------------------------------------------- simulaciones */
 
 $ami_connect_ok = TRUE;
 $ami_log = array();       // líneas de conexión
@@ -251,7 +251,7 @@ class FakeDB
     }
 }
 
-/* ------------------------------------------------------------ environment */
+/* ------------------------------------------------------------ entorno */
 
 if (!is_dir($framework)) {
     check("framework checkout found at $framework", FALSE, 'set AGENDA_FRAMEWORK');
@@ -369,7 +369,7 @@ section('click-to-call', function () {
         $ok === FALSE && is_string($ab->errMsg) && $ab->errMsg !== '' && count($GLOBALS['ami_actions']) == 0);
 });
 
-/* ----------------------------------------------------------------- transfer */
+/* ----------------------------------------------------------------- transferencia */
 
 section('transfer', function () {
     $ab = new paloAdressBook(new FakeDB());
@@ -625,7 +625,7 @@ section('ical', function () use ($scratch) {
     check('ical: SUMMARY text escaped on one line', $ev->ical_title === 'a\\;b\\,c\\\\d\\nBEGIN:VEVENT', $ev->ical_title);
 });
 
-/* ------------------------------------------------------------------ mailer */
+/* ------------------------------------------------------------------ correo */
 
 section('mailer', function () use ($scratch) {
     $m = new AgendaMailer();
@@ -710,7 +710,7 @@ section('microsip', function () use ($abIndex) {
     check('microsip: unknown user gets no external contacts', count($db2->queries) == 0);
 });
 
-/* -------------------------------------------------------------- voicemail */
+/* -------------------------------------------------------------- buzón de voz */
 
 section('voicemail emails', function () use ($scratch) {
     file_put_contents("$scratch/voicemail.conf",
