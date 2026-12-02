@@ -66,8 +66,8 @@ class paloAdressBook {
     }
 
 /*
-This function obtain all records in the table, but, if the param $count is passed as true the function only return
-a array with the field "total" containing the total of records.
+Esta función obtiene todos los registros de la tabla pero, si el parámetro $count se pasa como true, la función solo devuelve
+un arreglo con el campo "total" que contiene el total de registros.
 */
     function getAddressBook($limit=NULL, $offset=NULL, $field_name=NULL, $field_pattern=NULL, $count=FALSE, $iduser=NULL)
     {
@@ -403,13 +403,13 @@ a array with the field "total" containing the total of records.
             }
         }
 
-        // Clausula WHERE aqui
+        // Cláusula WHERE aquí
         if(!empty($strWhere)) $query .= "WHERE $strWhere ";
 
         //ORDER BY
         $query .= " ORDER BY  description";
 
-        // Limit
+        // Límite
         if(!is_null($limit)){
             $limit = (int)$limit;
             $query .= " LIMIT $limit ";

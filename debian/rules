@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
-# tlania-agenda: PHP modules and their installer data; nothing to compile. The repository
-# tests run in CI (.github/ci/deb13.sh), never during the package build.
+# tlania-agenda: módulos PHP y sus datos de instalación; no hay nada que compilar. Las pruebas del
+# repositorio se ejecutan en CI (.github/ci/deb13.sh), nunca durante la construcción del paquete.
 
 PKG := debian/tlania-agenda
 
@@ -10,6 +10,6 @@ PKG := debian/tlania-agenda
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# dh_fixperms keeps stray x bits on data files: the modules and the installer data are data
+# dh_fixperms conserva bits de ejecución sobrantes en archivos de datos: los módulos y los datos del instalador son datos
 execute_after_dh_fixperms:
 	find $(PKG)/var/www/html/modules $(PKG)/usr/share/tlania/module_installer -type f -exec chmod 0644 {} +

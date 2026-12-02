@@ -1,2 +1,2 @@
-# contact pictures uploaded through the address book (the web server runs as asterisk)
+# imágenes de contactos cargadas mediante la libreta de direcciones (el servidor web se ejecuta como asterisk)
 d /var/www/address_book_images 0755 asterisk asterisk -

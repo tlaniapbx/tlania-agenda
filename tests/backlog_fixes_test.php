@@ -21,16 +21,16 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Pruebas de regresión de las correcciones pendientes diferidas (agenda-el10.md "Deferred fixes"):
- *  - N1 core_AddressBook::updateContact() rechaza la libreta 'internal' (las entradas
+ * Pruebas de regresión de correcciones puntuales pendientes de la agenda:
+ *  - core_AddressBook::updateContact() rechaza la libreta 'internal' (las entradas
  *    vienen de la PBX; la actualización escribía directory='external' sobre el contacto
  *    con el id de la extensión).
- *  - N4 CSRF en REST: una petición sin sesión se rechaza cuando el navegador indica que
+ *  - CSRF en REST: una petición sin sesión se rechaza cuando el navegador indica que
  *    es de otro sitio (Sec-Fetch-Site) o, sin esa cabecera, cuando su Origin es
  *    otro host; los clientes de API que no envían ninguna de las dos cabeceras siguen funcionando.
- *  - N3 AgendaMailer: un nombre visible con comillas se codifica según RFC 2047 en lugar de
+ *  - AgendaMailer: un nombre visible con comillas se codifica según RFC 2047 en lugar de
  *    terminar dentro de un quoted-string roto.
- *  - N5 los ids de imagen de la libreta de direcciones ya no colisionan dentro de un mismo segundo.
+ *  - los ids de imagen de la libreta de direcciones ya no colisionan dentro de un mismo segundo.
  *
  * Uso: php tests/backlog_fixes_test.php
  *        AGENDA_REPO=<otra copia> php tests/backlog_fixes_test.php
@@ -72,7 +72,7 @@ register_shutdown_function(function () use ($scratch) {
     rmdir($scratch);
 });
 
-/* ------------------------------------------------------------------- N1 */
+/* ------------------------------------------------------------------- libreta interna */
 
 // Raíz de documentos: bibliotecas del framework + este módulo; core.class.php se ejecuta en su propio
 // proceso (las advertencias del framework sin /etc/amportal.conf no son nuestras)
@@ -114,7 +114,7 @@ $res = update_contact_error($docroot, 'external');
 check('external updates still go through the authorization check',
     is_array($res) && (!isset($res['err']['fc']) || $res['err']['fc'] !== 'PARAMERROR'), var_export($res, TRUE));
 
-/* ------------------------------------------------------------------- N4 */
+/* ------------------------------------------------------------------- CSRF en REST */
 
 require_once "$modules/address_book/libs/agendaSecurity.lib.php";
 
@@ -152,7 +152,7 @@ check('REST with a GUI session and the X-CSRF-Token header still accepted',
 foreach (array('HTTP_SEC_FETCH_SITE', 'HTTP_ORIGIN', 'HTTP_HOST', 'HTTP_X_CSRF_TOKEN') as $k) unset($_SERVER[$k]);
 $_SESSION = array();
 
-/* ------------------------------------------------------------------- N3 */
+/* ------------------------------------------------------------------- codificación del nombre visible */
 
 require_once "$modules/calendar/libs/agendaMailer.class.php";
 
@@ -177,7 +177,7 @@ check('plain ASCII display name still quoted as is', AgendaMailer::formatAddress
 check('empty display name still gives a bare address', AgendaMailer::formatAddress('bob@example.com', '') === '<bob@example.com>');
 check('non-ASCII subject still RFC 2047 encoded', decode_words(AgendaMailer::encodeText('Reunión')) === 'X: Reunión');
 
-/* ------------------------------------------------------------------- N5 */
+/* ------------------------------------------------------------------- ids de imagen */
 
 $src = (string)@file_get_contents("$modules/address_book/index.php");
 check('N5: new picture ids are not just the second-resolution timestamp',

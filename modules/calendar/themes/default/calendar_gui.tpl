@@ -25,7 +25,7 @@
 <input type="hidden" name="server_month" value="{$SERVER_MONTH}" />
 {* El siguiente campo de formulario sólo se asigna al pedir action=display *}
 <input type="hidden" name="event_id" value="{$EVENT_ID|escape:"html"}" />
-{* Session token (CSRF): sent with every event change and the TTS test call *}
+{* Token de sesión (CSRF): se envía con cada cambio de evento y con la llamada de prueba de TTS *}
 <input type="hidden" name="agenda_csrf" value="{$CSRF_TOKEN|escape:"html"}" />
 </form>
 

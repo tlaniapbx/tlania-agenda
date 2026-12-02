@@ -11,7 +11,7 @@ $(document).ready(function(){
             var dd = $(this).children(':last-child').children(':first-child').children(':last-child').children(':first-child').attr("style", "visibility: hidden;");
     });
 
-    // Call and transfer links carry the contact in data attributes
+    // Los enlaces de llamada y transferencia llevan el contacto en atributos data
     $(document).on('click', 'a.agenda-call', function(e) {
         e.preventDefault();
         callContact($(this).attr('data-id'), $(this).attr('data-type'));
@@ -22,7 +22,7 @@ $(document).ready(function(){
     });
 });
 
-// Session token (CSRF) rendered in the page by the module
+// Token de sesión (CSRF) incluido en la página por el módulo
 function agendaCsrfToken()
 {
     return $('input[name="agenda_csrf"]').first().val() || '';

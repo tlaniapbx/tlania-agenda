@@ -1,20 +1,20 @@
 #!/bin/sh
-# postrm of tlania-agenda (R4, R5, D40). remove and upgrade keep every database and picture
-# (the framework pass takes the menus out on remove). purge asks the framework pass to delete
-# the module databases (db.info: address_book.db, calendar.db) and its record, and removes the
-# picture directory only when it is empty: uploaded contact pictures are user data. Nothing
-# else is assumed installed here (R4): literal paths only.
+# postrm de tlania-agenda. Al remover (remove) y al actualizar (upgrade) se conservan todas las bases de datos e imágenes
+# (la fase del framework retira los menús al remover). Al purgar (purge) se solicita a la fase del framework eliminar
+# las bases de datos del módulo (db.info: address_book.db, calendar.db) y su registro, y se elimina el
+# directorio de imágenes solo cuando está vacío: las imágenes de contactos cargadas son datos del usuario. No se
+# asume que haya nada más instalado aquí: solo se usan rutas literales.
 set -e
 
 case "$1" in
     purge)
-        # rmdir never follows a link and never deletes a file
+        # rmdir nunca sigue un enlace y nunca elimina un archivo
         if [ -d /var/www/address_book_images ] && [ ! -L /var/www/address_book_images ]; then
             if ! rmdir /var/www/address_book_images 2>/dev/null; then
                 echo "tlania-agenda: contact pictures kept in /var/www/address_book_images" >&2
             fi
         fi
-        # purge request for the tlania-framework pass (D40: data only on purge)
+        # solicitud de purga para la fase del framework tlania-framework (los datos se eliminan solo al purgar)
         if [ -d /var/lib/tlania/modules ]; then
             : > /var/lib/tlania/modules/tlania-agenda.purge
             if command -v dpkg-trigger >/dev/null 2>&1; then

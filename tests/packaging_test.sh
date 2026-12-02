@@ -1,10 +1,10 @@
 #!/bin/bash
-# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text (and the variables and functions it names) later, in eval
-# Built .deb of tlania-agenda (R2-R5, R7, R9; T15.4d): control fields, contents, modes and
-# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), then the
-# static checks of the module sources.
-# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
-#   TLANIA_DEB_DIR=<dir with the .deb> bash tests/packaging_test.sh
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evalúa el texto de su condición (y las variables y funciones que nombra) más tarde, con eval
+# .deb construido de tlania-agenda: campos de control, contenido, modos y
+# scripts de mantenedor leídos con dpkg-deb desde el propio paquete (sin analizar el spec), y después las
+# verificaciones estáticas de las fuentes de los módulos.
+# Paquetes: $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh). Falla, nunca omite, cuando no está definido.
+#   TLANIA_DEB_DIR=<directorio con el .deb> bash tests/packaging_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -28,7 +28,7 @@ has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
 field() { dpkg-deb -f "$deb" "$1"; }
 inst=/usr/share/tlania/module_installer/$P
 
-# --- control fields (D24, R1-R3) ---
+# --- campos de control ---
 check "version continues the RPM line (5.0.0-13 -> 5.0.0.14 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.14'
 check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
 check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
@@ -46,7 +46,7 @@ check "festival and PHPMailer are not dependencies" '! { field Depends; field Re
 check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
 check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# --- contents (R5, R7, R9, D25) ---
+# --- contenido ---
 check "ships the address_book and calendar modules" 'has /var/www/html/modules/address_book/index.php && has /var/www/html/modules/calendar/index.php'
 check "installer directory without version: menu.xml, module.conf, setup/db/db.info" \
     'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/db/db.info"'
@@ -66,7 +66,7 @@ check "no conffile" '[ ! -s "$T/ctl/conffiles" ]'
 check "copyright: DEP-5 with the bundled FullCalendar and datetimepicker" \
     'grep -q "^Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/" "$T/root/usr/share/doc/$P/copyright" && grep -q "fullcalendar.js" "$T/root/usr/share/doc/$P/copyright" && grep -q "bootstrap-datetimepicker.min.js" "$T/root/usr/share/doc/$P/copyright"'
 
-# --- maintainer scripts (R4, R5) ---
+# --- scripts de mantenedor ---
 check "no own postinst action beyond debhelper (no preinst)" '[ ! -e "$T/ctl/preinst" ]'
 for s in postinst prerm postrm; do
     [ -f "$T/ctl/$s" ] || continue
@@ -79,8 +79,8 @@ check "postrm purge files the purge request and activates the trigger" \
     'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
 check "postrm purge removes the picture directory only with rmdir (pictures are user data)" \
     'grep -q "rmdir /var/www/address_book_images" "$T/ctl/postrm" && ! grep -qE "rm -[a-z]*r[a-z]* .*address_book_images" "$T/ctl/postrm"'
-# postrm purge run on a fake root: an empty picture directory goes, a non-empty one stays
-fake() { # <with picture: 0|1> -> prints "kept" or "gone"
+# purga de postrm ejecutada sobre una raíz simulada: un directorio de imágenes vacío se elimina, uno no vacío permanece
+fake() { # <con imagen: 0|1> -> imprime "kept" o "gone"
     local r=$T/fake$1; mkdir -p "$r/var/www/address_book_images" "$r/var/lib/tlania/modules"
     [ "$1" = 1 ] && : > "$r/var/www/address_book_images/1.png"
     sed -e "s|/var/www/address_book_images|$r/var/www/address_book_images|g" \
@@ -96,7 +96,7 @@ check "postrm purge: picture directory with a picture kept" '[ "$(fake 1)" = kep
 # --- menu.xml ---
 check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
 
-# --- module sources ---
+# --- fuentes de los módulos ---
 check "module: no PHP4-style constructors" '! grep -Eq "function[[:space:]]+(core_AddressBook|core_Calendar|SOAP_AddressBook|SOAP_Calendar)[[:space:]]*\(" "$AB/libs/core.class.php" "$CAL/libs/core.class.php" "$AB/scenarios/SOAP_AddressBook.class.php" "$CAL/scenarios/SOAP_Calendar.class.php"'
 check "module: no PHPMailer" '! grep -rEq "class\.phpmailer|new PHPMailer" "$top/modules"'
 check "module: no shell execution (exec, system, passthru, shell_exec, popen)" \

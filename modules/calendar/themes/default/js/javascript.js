@@ -19,11 +19,11 @@ if (!Array.prototype.map) {
 		var res = new Array(len);
 		var thisArg = arguments.length >= 2 ? arguments[1] : void 0;
 		for (var i = 0; i < len; i++) {
-			// NOTE: Absolute correctness would demand Object.defineProperty
-			//       be used.  But this method is fairly new, and failure is
-			//       possible only if Object.prototype or Array.prototype
-			//       has a property |i| (very unlikely), so use a less-correct
-			//       but more portable alternative.
+			// NOTA: la corrección absoluta exigiría usar Object.defineProperty.
+			//       Pero ese método es relativamente nuevo, y la falla solo es
+			//       posible si Object.prototype o Array.prototype
+			//       tienen una propiedad |i| (muy improbable), por lo que se usa una alternativa
+			//       menos correcta pero más portable.
 			if (i in t)
 				res[i] = fun.call(thisArg, t[i], i, t);
 		}
@@ -55,15 +55,15 @@ if (!Date.prototype.toISOString ) {
 	}());
 }
 
-// Session token (CSRF) rendered by the module in the calendar page
+// Token de sesión (CSRF) incluido por el módulo en la página del calendario
 function agendaCsrfToken()
 {
     return $('input[name="agenda_csrf"]').first().val() || '';
 }
 
 $(document).ready(function() {
-    /* Every request that changes an event (REST POST/DELETE to the same
-     * server) carries the token in the X-CSRF-Token header. */
+    /* Toda petición que cambia un evento (REST POST/DELETE al mismo
+     * servidor) lleva el token en la cabecera X-CSRF-Token. */
     $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
         var type = (options.type || 'GET').toUpperCase();
         if (type != 'GET' && type != 'HEAD' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(options.url))
@@ -196,7 +196,7 @@ $(document).ready(function() {
         height: 500,
         modal: true
     });
-    // jQuery UI 1.12+: toggle-button look for checkboxes is checkboxradio
+    // jQuery UI 1.12+: el aspecto de botón de alternancia para casillas es checkboxradio
     $('#CheckBoxRemi').checkboxradio({icon: false});
     $('#CheckBoxNoti').checkboxradio({icon: false});
 
@@ -255,7 +255,7 @@ $(document).ready(function() {
 
     // Se prepara autocompletado con fuente de contactos remotos en not. correo
     $("#tags")
-    // don't navigate away from the field on tab when selecting an item
+    // no salir del campo al presionar Tab cuando se selecciona un elemento
     .on('keydown', function(event) {
         if (event.keyCode === $.ui.keyCode.TAB &&
             $(this).data( "autocomplete" ).menu.active ) {
@@ -286,16 +286,16 @@ $(document).ready(function() {
             });
         },
         focus: function() {
-            // prevent value inserted on focus
+            // evitar que se inserte un valor al enfocar
             return false;
         },
         select: function( event, ui ) {
             var terms = split(this.value);
-            // remove the current input
+            // quitar la entrada actual
             terms.pop();
-            // add the selected item
+            // agregar el elemento seleccionado
             terms.push( ui.item.label );
-            // add placeholder to get the comma-and-space at the end
+            // agregar un marcador para obtener la coma y el espacio al final
             terms.push("");
             this.value = terms.join(", ");
             return false;
