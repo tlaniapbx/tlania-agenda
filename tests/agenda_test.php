@@ -591,9 +591,9 @@ section('call files', function () use ($scratch) {
         strpos($c, "Channel: Local/101@from-internal\n") === 0, $c);
     check('callfile: mtime is the call time (10 minutes before the event)',
         is_file($file) && filemtime($file) == $start - 600);
-    /* Festival no está en EL10: con flite e tlania-tts.agi instalados, el
-     * recordatorio los usa (escribía Application: Festival, por lo que la llamada de recordatorio
-     * de un servidor real no tenía audio), el mismo motor que la vista previa de TTS. */
+    /* Festival no está disponible en la línea AlmaLinux 10: con flite y tlania-tts.agi instalados,
+     * el recordatorio los usa (antes escribía Application: Festival, por lo que la llamada de
+     * recordatorio de un servidor real no tenía audio), el mismo motor que la vista previa de TTS. */
     check('engine: picotts.agi without pico2wave is not used (flite chosen)', function_exists('calendarTtsEngine') && calendarTtsEngine() === 'FLITE');
     check('callfile: flite through tlania-tts.agi when installed (not Festival)',
         strpos($c, "Application: AGI\nData: tlania-tts.agi,\"Hello boss bye\",flite,".base64_encode(CALENDAR_FLITE).",\n") !== FALSE, $c);
