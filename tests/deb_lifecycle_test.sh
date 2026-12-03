@@ -113,7 +113,7 @@ fi
 dpkg -r $P > "$T/remove.log" 2>&1; rc=$?
 check "remove succeeds (rc=$rc)" '[ $rc = 0 ]'
 check "remove: agenda menus gone" '[ "$(menus)" = 0 ]'
-check "remove: databases, event, contact and picture kept (D40)" \
+check "remove: databases, event, contact and picture kept" \
     '[ "$(event)" = 1 ] && [ "$(contact)" = 1 ] && [ -f $IMG/lifecycle-seed.png ]'
 check "remove: record kept as removed" '[ -e /var/lib/tlania/modules/$P.removed ]'
 
