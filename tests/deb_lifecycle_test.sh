@@ -28,9 +28,9 @@
 # tlania/base:deb13-clean (listada en .github/ci/skip: el contenedor de CI no tiene systemd como PID 1).
 # tlania-framework y tlania-config-helpers provienen de $TLANIA_DEB_DIR/siblings cuando no están
 # instalados; tlaniapbx, cuando no está instalado ni en $TLANIA_DEB_DIR, se sustituye por un
-# paquete vacío de sustitución construido aquí (la fase de módulos no lo necesita). Verifica, con un
+# paquete vacío de sustitución construido aquí (el procesamiento de módulos no lo necesita). Verifica, con un
 # evento de calendario, un contacto y una imagen de contacto sembrados:
-# - instalación: la fase del framework aplica el módulo (menús, address_book.db, calendar.db,
+# - instalación: el procesamiento de módulos del framework aplica el módulo (menús, address_book.db, calendar.db,
 #   registro); /var/www/address_book_images asterisk 0755 (tmpfiles.d);
 # - actualización (el mismo .deb reinstalado, la ruta de código de actualización) conserva los datos sembrados;
 # - remoción: los menús desaparecen, las bases de datos y las imágenes se conservan, el registro queda "removed";

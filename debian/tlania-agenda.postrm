@@ -1,6 +1,6 @@
 #!/bin/sh
 # postrm de tlania-agenda. Al remover (remove) y al actualizar (upgrade) se conservan todas las bases de datos e imágenes
-# (la fase del framework retira los menús al remover). Al purgar (purge) se solicita a la fase del framework eliminar
+# (el procesamiento de módulos del framework retira los menús al remover). Al purgar (purge) se solicita al procesamiento de módulos del framework eliminar
 # las bases de datos del módulo (db.info: address_book.db, calendar.db) y su registro, y se elimina el
 # directorio de imágenes solo cuando está vacío: las imágenes de contactos cargadas son datos del usuario. No se
 # asume que haya nada más instalado aquí: solo se usan rutas literales.
@@ -14,7 +14,7 @@ case "$1" in
                 echo "tlania-agenda: contact pictures kept in /var/www/address_book_images" >&2
             fi
         fi
-        # solicitud de purga para la fase del framework tlania-framework (los datos se eliminan solo al purgar)
+        # solicitud de purga para el procesamiento de módulos de tlania-framework (los datos se eliminan solo al purgar)
         if [ -d /var/lib/tlania/modules ]; then
             : > /var/lib/tlania/modules/tlania-agenda.purge
             if command -v dpkg-trigger >/dev/null 2>&1; then
