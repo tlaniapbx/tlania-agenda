@@ -84,6 +84,8 @@ $(document).ready(function() {
         dayNames: fc.dayNames,
         dayNamesShort: fc.dayNamesShort,
         dayNamesMin: fc.dayNamesMin,
+        prevText: fc.prevText,
+        nextText: fc.nextText,
         firstDay: 1,
         changeYear: true,
         changeMonth: true,
@@ -201,7 +203,8 @@ $(document).ready(function() {
         autoOpen: false,
         width: 450,
         height: 500,
-        modal: true
+        modal: true,
+        closeText: fc.closeText
     });
     // jQuery UI 1.12+: el aspecto de botón de alternancia para casillas es checkboxradio
     $('#CheckBoxRemi').checkboxradio({icon: false});
