@@ -11,14 +11,10 @@
 <li><b>Internos:</b> las extensiones creadas en el módulo PBX. Se muestran aquí, pero solo se modifican desde el PBX.</li>
 <li><b>Externos:</b> los contactos que usted agrega desde esta pantalla, por ejemplo clientes o proveedores.</li>
 </ul>
-<p>Para cambiar de lista, elija «Interno» o «Externo» en «Directorio Telefónico» y pulse «Mostrar». Con «Filtrar» puede buscar por nombre o número.</p>
-<p>La figura 1 muestra la lista de extensiones internas:</p>
+<p>Para cambiar de lista o buscar un contacto, pulse «Mostrar Filtro», elija «Interno» o «Externo» en «Directorio Telefónico», escriba si quiere un nombre o número y pulse «Mostrar».</p>
+<p>La figura 1 muestra la lista de contactos externos. Desde ahí puede crear un contacto con «Nuevo Contacto», buscar con «Mostrar Filtro» y abrir, modificar o eliminar los contactos que usted creó. La lista interna tiene las mismas columnas, pero muestra el número de extensión en lugar del teléfono de trabajo. Si su usuario no tiene una extensión asignada, arriba de la lista aparece un aviso con un enlace para asignársela.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address1.png" border="0" />
 <p>Figura 1</p></div>
-<br/>
-<p>La figura 2 muestra la lista de contactos externos. Puede abrir, modificar o eliminar los contactos que usted creó:</p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address2.png" border="0" />
-<p>Figura 2</p></div>
 <br />
 
 <p>Columnas de la lista:</p>
@@ -41,19 +37,17 @@
 </table>
 <br />
 <h2>Crear un contacto nuevo</h2>
-<p>Pulse el botón «Nuevo Contacto», deje marcada la opción «Nuevo Contacto» y llene el formulario. Los campos con asterisco (*) son obligatorios: «Nombre», «Apellido» y «Teléfono de trabajo». Elija «Contacto Privado» o «Contacto Público» y pulse «Guardar» (figura 3). Estos contactos se guardan en la lista externa; no son extensiones del PBX.</p>
+<p>Pulse el botón «Nuevo Contacto», deje marcada la opción «Nuevo Contacto» y llene el formulario. Los campos con asterisco (*) son obligatorios: «Nombre», «Apellido» y «Teléfono de trabajo». Elija «Contacto Privado» o «Contacto Público» y pulse «Guardar» (figura 2). Estos contactos se guardan en la lista externa; no son extensiones del PBX.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address3.png" border="0" />
-<p>Figura 3</p></div>
+<p>Figura 2</p></div>
 <br />
-<p>Al pulsar el nombre de un contacto se abren sus datos (figura 4). Desde ahí puede pulsar «Editar» para cambiarlos o «Cancelar» para volver a la lista.</p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address4.png" border="0" />
-<p>Figura 4</p></div>
+<p>Al pulsar el nombre de un contacto se abren sus datos. Desde ahí puede pulsar «Editar» para cambiarlos o «Cancelar» para volver a la lista.</p>
 <br />
 <h2>Importar y exportar contactos (CSV)</h2>
-<p>Para agregar muchos contactos a la vez, pulse «Nuevo Contacto», elija la opción «Libreta de Direcciones desde CSV», seleccione el archivo y pulse «Guardar» (figura 5). La primera línea del archivo es la cabecera y debe tener, como mínimo, estas tres columnas separadas por comas, escritas tal cual: <code>Name</code>, <code>Last Name</code> y <code>Phone Number</code>. Los contactos que ya existen en la libreta no se vuelven a crear.</p>
+<p>Para agregar muchos contactos a la vez, pulse «Nuevo Contacto», elija la opción «Libreta de Direcciones desde CSV», seleccione el archivo y pulse «Guardar» (figura 3). La primera línea del archivo es la cabecera y debe tener, como mínimo, estas tres columnas separadas por comas, escritas tal cual: <code>Name</code>, <code>Last Name</code> y <code>Phone Number</code>. Los contactos que ya existen en la libreta no se vuelven a crear.</p>
 <p>Para guardar una copia de sus contactos en un archivo CSV, pulse el enlace «Descargar Libreta de Direcciones».</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address5.png" border="0" />
-<p>Figura 5</p></div>
+<p>Figura 3</p></div>
 <br />
 </body>
 </html>
