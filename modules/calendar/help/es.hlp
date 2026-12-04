@@ -6,17 +6,17 @@
 <body>
 <h1>{$node_name}</h1>
 <p>La pantalla «Calendario», del menú «Agenda», le permite organizar su día, semana o mes con eventos. Cada evento puede avisarle con una llamada a una extensión y con un correo electrónico a sus invitados.</p>
-<p>Con los botones «Mes», «Semana» y «Día» cambia la vista; «Hoy» lo regresa a la fecha actual. El calendario pequeño de la izquierda sirve para saltar a otro mes.</p>
+<p>Con los botones «Mes», «Semana» y «Día» cambia la vista; «Hoy» lo regresa a la fecha actual. El calendario pequeño de la izquierda sirve para saltar a otro mes o año (figura 1).</p>
 
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_calendar.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-<p>Para guardar sus eventos en un archivo que puede abrir en otro programa de calendario (formato iCal), pulse el enlace «Descargar calendario ical», en el recuadro «Exportar Calendario». <i>(Figura 2)</i></p>
+<p>Para guardar sus eventos en un archivo que puede abrir en otro programa de calendario (formato iCal), pulse el enlace «Descargar calendario ical», en el recuadro «Exportar Calendario», debajo del calendario pequeño. <i>(Figura 2)</i></p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_export_ical.png" border="0" />
 <p>Figura 2</p></div>
 <br />
 <h2>Crear un evento nuevo</h2>
-<p>Pulse el botón «Crear Nuevo Evento», llene los datos y pulse «Guardar». <i>(Figura 3)</i></p>
+<p>Pulse el botón «Crear Nuevo Evento», llene los datos y pulse «Guardar». Las opciones de recordatorio y de aviso a invitados se abren al pulsar «Configure llamadas de recordatorio» y «Notificar a Invitados por Correo Electrónico». <i>(Figura 3)</i></p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_newEvent.png" border="0" />
 <p>Figura 3</p></div>
 <br />
@@ -36,23 +36,11 @@
 </table>
 <br />
 <h2>Editar o eliminar un evento</h2>
-<p>Pulse el evento en el calendario para ver sus datos y luego pulse «Editar» o «Eliminar», según lo que quiera hacer. <i>(Figuras 4 y 5)</i></p>
+<p>Los eventos guardados aparecen en el calendario, en el día y la hora en que empiezan (figura 4). Pulse el evento para ver sus datos y luego pulse «Editar» o «Eliminar», según lo que quiera hacer.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_newEvent2.png" border="0" />
 <p>Figura 4</p></div>
 <br />
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_viewEvent.png" border="0" />
-<p>Figura 5</p></div>
-<br />
-<p>También puede cambiar la fecha o la duración de un evento con el ratón: arrástrelo a otro día o jale su borde para alargarlo. En la vista «Mes» se arrastra en horizontal; en las vistas «Semana» y «Día», en vertical. Las figuras 6, 7 y 8 muestran un ejemplo en cada vista.</p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_monthEvent.png" border="0" />
-<p>Figura 6</p></div>
-<br />
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_weekEvent.png" border="0" />
-<p>Figura 7</p></div>
-<br />
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_dayEvent.png" border="0" />
-<p>Figura 8</p></div>
-<br />
+<p>También puede cambiar la fecha o la duración de un evento con el ratón: arrástrelo a otro día o jale su borde para alargarlo. En la vista «Mes» se arrastra en horizontal; en las vistas «Semana» y «Día», en vertical.</p>
 <br />
 </body>
 </html>
