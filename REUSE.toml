@@ -138,11 +138,6 @@ path = [
   "modules/address_book/images/address_book.png",
   "modules/address_book/images/call.png",
   "modules/address_book/images/contact.png",
-  "modules/address_book/images/es_hlp_address1.png",
-  "modules/address_book/images/es_hlp_address2.png",
-  "modules/address_book/images/es_hlp_address3.png",
-  "modules/address_book/images/es_hlp_address4.png",
-  "modules/address_book/images/es_hlp_address5.png",
   "modules/address_book/images/hlp_address1.png",
   "modules/address_book/images/hlp_address2.png",
   "modules/address_book/images/hlp_address3.png",
@@ -164,14 +159,6 @@ path = [
   "modules/calendar/help/uk.hlp",
   "modules/calendar/images/agenda_calendar.png",
   "modules/calendar/images/delete.png",
-  "modules/calendar/images/es_hlp_calendar.png",
-  "modules/calendar/images/es_hlp_dayEvent.png",
-  "modules/calendar/images/es_hlp_export_ical.png",
-  "modules/calendar/images/es_hlp_monthEvent.png",
-  "modules/calendar/images/es_hlp_newEvent.png",
-  "modules/calendar/images/es_hlp_newEvent2.png",
-  "modules/calendar/images/es_hlp_viewEvent.png",
-  "modules/calendar/images/es_hlp_weekEvent.png",
   "modules/calendar/images/hlp_calendar.png",
   "modules/calendar/images/hlp_dayEvent.png",
   "modules/calendar/images/hlp_export_ical.png",
@@ -214,3 +201,19 @@ precedence = "closest"
 SPDX-FileCopyrightText = ["NOASSERTION"]
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
+# Capturas de la ayuda integrada en español (es_hlp_*): recortes de las capturas de pantalla de Tlania
+# del manual y de la guía de capacitación (tlania-docs, docs/manual/img/ui y docs/capacitacion/img/pasos).
+# Obra original de Tlania; sustituyen a las capturas heredadas.
+[[annotations]]
+path = [
+  "modules/address_book/images/es_hlp_address1.png",
+  "modules/address_book/images/es_hlp_address3.png",
+  "modules/address_book/images/es_hlp_address5.png",
+  "modules/calendar/images/es_hlp_calendar.png",
+  "modules/calendar/images/es_hlp_export_ical.png",
+  "modules/calendar/images/es_hlp_newEvent.png",
+  "modules/calendar/images/es_hlp_newEvent2.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
