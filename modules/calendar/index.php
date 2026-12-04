@@ -41,6 +41,7 @@ function _moduleContent(&$smarty, $module_name)
 {
     require_once "modules/$module_name/configs/default.conf.php";
     require_once "modules/$module_name/libs/calendarutils.lib.php";
+    require_once "modules/$module_name/libs/calendarlang.lib.php";
 
     // TODO: si la funcionalidad vía REST es suficiente, considérese quitar
     require_once "modules/$module_name/libs/paloSantoCalendar.class.php";
@@ -221,6 +222,8 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             'MSG_ERROR_CALLTO'      =>  _tr('call_to_error'),
             'MSG_ERROR_INVALID_EMAIL'=> _tr('email_no_valid'),
             'MSG_ERROR_NO_EMAILS'   =>  _tr('error_notification_emails'),
+            'MSG_CONFIRM_DELETE_EVENT' => _tr('confirm_delete_event'),
+            'FULLCALENDAR'          =>  calendar_fullcalendar_lang(),
         ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
     ));
     $smarty->assign('EVENT_DIALOG',

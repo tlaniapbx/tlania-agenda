@@ -75,8 +75,15 @@ $(document).ready(function() {
      * al momento de dibujarse, y si el DatePicker se inicializa después, la
      * columna del último día de la semana se aplasta. */
 
-    // Definición del calendario para navegar
+    // Definición del calendario para navegar, con los nombres en el idioma de la interfaz
+    // la ventana de contactos carga este script sin arrLang_main
+    var fc = (typeof arrLang_main != 'undefined' && arrLang_main['FULLCALENDAR']) || {};
     $("#calendar_datepick").datepicker({
+        monthNames: fc.monthNames,
+        monthNamesShort: fc.monthNamesShort,
+        dayNames: fc.dayNames,
+        dayNamesShort: fc.dayNamesShort,
+        dayNamesMin: fc.dayNamesMin,
         firstDay: 1,
         changeYear: true,
         changeMonth: true,
@@ -128,7 +135,7 @@ $(document).ready(function() {
     /* Definición del widget principal del calendario. Este script también se
      * pide desde el popup de contactos telefónicos, que no incluye fullCalendar.
      * Por lo tanto se verifica si fullCalendar está disponible. */
-    if (typeof $('#calendar_main').fullCalendar != 'undefined') $('#calendar_main').fullCalendar({
+    if (typeof $('#calendar_main').fullCalendar != 'undefined') $('#calendar_main').fullCalendar($.extend({
         theme: true,    // Usar tema actual de jQueryUI
         editable: true, // Habilitar modificación de eventos (drag/resize)
         timeFormat: 'H:mm{ - H:mm}',
@@ -184,7 +191,7 @@ $(document).ready(function() {
             // Al devolver FALSE se impide que se abra en navegador el url REST
             return false;
         }
-    });
+    }, fc));
 
     // Color del título del calendario
     $('.fc-header-title').css('color', '#E35332');
@@ -361,8 +368,7 @@ function openEventDialog(url)
                     click: function() {
                         var self = this;
 
-                        // TODO: i18n
-                        if (confirm('Are you sure this event should be removed?')){
+                        if (confirm(arrLang_main['MSG_CONFIRM_DELETE_EVENT'])){
                             $.ajax({
                                 type: 'DELETE',
                                 url: url,
