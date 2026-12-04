@@ -165,5 +165,8 @@ $arrLangModule=array(
 "Invalid request method" => "Invalid request method",
 "Invalid or expired form, please reload the page and try again" => "Invalid or expired form, please reload the page and try again",
 "The call couldn't be realized" => "The call couldn't be realized",
+"Prev" => "Prev",
+"Next" => "Next",
+"Close" => "Close",
 );
 ?>

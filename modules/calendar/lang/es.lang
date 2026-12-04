@@ -188,5 +188,8 @@ $arrLangModule=array(
 "Invalid interval for remainder timer" => "Intervalo no válido para el temporizador del recordatorio",
 "Calendar Event" => "Evento de calendario",
 "Unable to create callfile for event in calendar" => "No se pudo crear el archivo de llamada (callfile) para el evento del calendario",
+"Prev" => "Anterior",
+"Next" => "Siguiente",
+"Close" => "Cerrar",
 );
 ?>

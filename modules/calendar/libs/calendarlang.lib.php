@@ -49,5 +49,9 @@ function calendar_fullcalendar_lang()
             'week'  => _tr('Week'),
             'day'   => _tr('Day'),
         ),
+        // textos de jQuery UI: flechas del calendario pequeño y botón de cerrar del diálogo de eventos
+        'prevText'        => _tr('Prev'),
+        'nextText'        => _tr('Next'),
+        'closeText'       => _tr('Close'),
     );
 }
