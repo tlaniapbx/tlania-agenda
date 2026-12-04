@@ -116,4 +116,21 @@ $msgs = array();
 $r = searchCalendarContacts('gui', 'admin');
 check($r === array() && count($msgs) == 0, 'searchCalendarContacts raises no PHP notice'.(count($msgs) ? ': '.implode('; ', $msgs) : ''));
 
+// AGE-002: la confirmación de borrado es una pregunta con «¿?» y trato de usted
+$arrLangModule = array();
+include "$repo/modules/address_book/lang/es.lang";
+check(isset($arrLangModule['Are you sure you wish to delete the contact.'])
+    && $arrLangModule['Are you sure you wish to delete the contact.'] === '¿Está seguro de eliminar el contacto?',
+    'AGE-002: delete confirmation is a question with opening and closing marks');
+
+// AGE-003: al cambiar el directorio, el formulario se envía a una dirección con el
+// select_directory_type elegido (antes conservaba el valor anterior en la barra)
+$tpl = file_get_contents("$repo/modules/address_book/themes/default/filter_adress_book.tpl");
+check(preg_match('/<select name="select_directory_type"[^>]*onchange="[^"]*this\.form\.action[^"]*select_directory_type=[^"]*this\.value[^"]*this\.form\.submit\(\)/', $tpl) === 1,
+    'AGE-003: directory select rewrites select_directory_type in the form action before submitting');
+// Comportamiento previo: el grid sigue construyendo su URL con el directorio mostrado
+$idx = file_get_contents("$repo/modules/address_book/index.php");
+check(strpos($idx, "'select_directory_type' => \$directory_type),") !== FALSE,
+    'grid URL still carries the displayed directory type');
+
 exit($fails > 0 ? 1 : 0);
