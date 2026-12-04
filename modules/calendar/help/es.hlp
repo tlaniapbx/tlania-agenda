@@ -5,43 +5,45 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-<p>La opción "Calendario" permite a los usuarios organizar su día, semana o mes creando eventos y recordatorios.</p>
+<p>La pantalla «Calendario», del menú «Agenda», le permite organizar su día, semana o mes con eventos. Cada evento puede avisarle con una llamada a una extensión y con un correo electrónico a sus invitados.</p>
+<p>Con los botones «Mes», «Semana» y «Día» cambia la vista; «Hoy» lo regresa a la fecha actual. El calendario pequeño de la izquierda sirve para saltar a otro mes.</p>
 
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_calendar.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-<p>Para exportar el calendario usted debe hacer click en el link "Descargar calendario ical". <i>(Figura 2)</i></p>
+<p>Para guardar sus eventos en un archivo que puede abrir en otro programa de calendario (formato iCal), pulse el enlace «Descargar calendario ical», en el recuadro «Exportar Calendario». <i>(Figura 2)</i></p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_export_ical.png" border="0" />
 <p>Figura 2</p></div>
 <br />
-<h2>Crear un nuevo evento</h2>
-<p>Para crear un nuevo evento usted debe hacer click en el botón "Crear Nuevo Evento" y llenar la información requerida. Cuando esté listo debe dar click en el botón "Guardar". <i>(Figura 3)</i></p>
+<h2>Crear un evento nuevo</h2>
+<p>Pulse el botón «Crear Nuevo Evento», llene los datos y pulse «Guardar». <i>(Figura 3)</i></p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_newEvent.png" border="0" />
 <p>Figura 3</p></div>
 <br />
-<p>Aquí la descripción de cada campo:</p>
+<p>Descripción de cada campo:</p>
 <table class="inline">
-<tr><th>Nombre</th><th>Descripción</th></tr>
-<tr><td>Nombre</td><td>Nombre del evento</td></tr>
+<tr><th>Campo</th><th>Descripción</th></tr>
+<tr><td>Nombre</td><td>Nombre del evento.</td></tr>
 <tr><td>Descripción</td><td>Una breve descripción del evento.</td></tr>
-<tr><td>Empieza</td><td>Fecha y hora en que empieza el evento</td></tr>
-<tr><td>Termina</td><td>Fecha y hora en que termina el evento</td></tr>
-<tr><td>Color</td><td>Selecciona un color para identificar al evento</td></tr>
-<tr><td>Llamar a</td><td>Cuando el evento empiece la extensión configurada aquí sonará.</td></tr>
-<tr><td>Recordar</td><td>Un recordatorio antes que el evento empiece.</td></tr>
-<tr><td>Texto a voz</td><td>Escriba el mensaje que desea escuchar cuando reciba la llamada a la extensión configurada anunciando el evento. Esta opción esta disponible si el servicio Festival está habilitado. Para habilitarlo vaya a "PBX -> Herramientas -> Festival".</td></tr>
-<tr><td>Notificar a invitados por correo</td><td>Tlania automáticamente enviará un correo a esta lista antes de que el evento empiece.</td></tr>
+<tr><td>Empieza</td><td>Fecha y hora en que empieza el evento.</td></tr>
+<tr><td>Termina</td><td>Fecha y hora en que termina el evento.</td></tr>
+<tr><td>Color</td><td>Color con el que el evento aparece en el calendario.</td></tr>
+<tr><td>Configure llamadas de recordatorio</td><td>Marque esta casilla si quiere que Tlania le avise del evento con una llamada telefónica.</td></tr>
+<tr><td>Llamar a</td><td>Extensión que sonará para recordarle el evento. Solo se permiten extensiones internas. Con «Buscar en Libreta de direcciones» puede elegirla de la libreta.</td></tr>
+<tr><td>Recordar</td><td>Cuánto tiempo antes de que empiece el evento se hace la llamada: 10, 30 o 60 minutos antes.</td></tr>
+<tr><td>Texto a voz</td><td>Mensaje que escuchará al contestar la llamada de recordatorio. Tlania lo convierte en voz con el motor de texto a voz instalado (Pico TTS, Flite o Festival). Pulse el ícono de la bocina para recibir en la extensión de «Llamar a» una llamada de prueba con el mensaje.</td></tr>
+<tr><td>Notificar a Invitados por Correo Electrónico</td><td>Marque esta casilla y escriba en «Emails a Notificar» los correos de los invitados. Tlania les enviará un aviso del evento.</td></tr>
 </table>
 <br />
-<h2>Editar/Eliminar un evento existente</h2>
-<p>Para editar o eliminar un evento existente usted debe hacer click en el evento ya creado que se encuentra en el calendario, y luego en el botón "Editar" o "Eliminar" según la acción a realizar. <i>(Figura 4 y 5)</i></p>
+<h2>Editar o eliminar un evento</h2>
+<p>Pulse el evento en el calendario para ver sus datos y luego pulse «Editar» o «Eliminar», según lo que quiera hacer. <i>(Figuras 4 y 5)</i></p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_newEvent2.png" border="0" />
 <p>Figura 4</p></div>
 <br />
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_viewEvent.png" border="0" />
 <p>Figura 5</p></div>
 <br />
-<p>Otra forma de modificar un evento es haciendo click en el filo de un evento y arrastrarlo horizontal (si está viendo el evento por mes) o verticalmente (si está viendo el evento por semana o día). A continuación algunos ejemplos.</p>
+<p>También puede cambiar la fecha o la duración de un evento con el ratón: arrástrelo a otro día o jale su borde para alargarlo. En la vista «Mes» se arrastra en horizontal; en las vistas «Semana» y «Día», en vertical. Las figuras 6, 7 y 8 muestran un ejemplo en cada vista.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_monthEvent.png" border="0" />
 <p>Figura 6</p></div>
 <br />
@@ -54,4 +56,3 @@
 <br />
 </body>
 </html>
-
