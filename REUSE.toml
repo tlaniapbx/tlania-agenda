@@ -291,3 +291,14 @@ path = ["modules/calendar/images/delete.png"]
 precedence = "closest"
 SPDX-FileCopyrightText = "Mark James (famfamfam.com, Silk Icon Set 1.3)"
 SPDX-License-Identifier = "CC-BY-2.5"
+
+# --- UL-058, decisión del propietario E-1 (2026-12-04), «Licencia del origen (Recomendado)»: el JS deriva de
+# js/bootstrap-datetimepicker.min.js de github.com/smalot/bootstrap-datetimepicker, commit cf5963a (2015-09-17),
+# con el parche de jQuery 3 y su comentario de cabecera; licencia del origen («Licensed under the Apache License,
+# Version 2.0», cabecera de js/bootstrap-datetimepicker.js). Registro: tlania-distro docs/legal/LICENSE-POLICY.md,
+# sección 6.
+[[annotations]]
+path = ["modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright 2012 Stefan Petre", "Improvements by Andrew Rowls, Sébastien Malot, Yun Lai, Kenneth Henderick, CuGBabyBeaR and Christian Vaas", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "Apache-2.0"
