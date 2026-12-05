@@ -31,7 +31,12 @@ Comment: Idéntico byte a byte a icons/delete.png de famfamfam_silk_icons_v013.z
 Files: modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js
        modules/calendar/themes/default/css/bootstrap-datetimepicker.min.css
 Copyright: 2012 Stefan Petre
+           Andrew Rowls, Sébastien Malot, Yun Lai, Kenneth Henderick, CuGBabyBeaR, Christian Vaas
+           2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 License: Apache-2.0
+Comment: El JS deriva de js/bootstrap-datetimepicker.min.js de github.com/smalot/bootstrap-datetimepicker
+ (commit cf5963a) con un parche de jQuery 3 indicado en su comentario de cabecera (decisión del
+ propietario E-1, tlania-distro docs/legal/LICENSE-POLICY.md, sección 6).
  On Debian systems, the complete text of the Apache License, Version 2.0 can be
  found in /usr/share/common-licenses/Apache-2.0.
 

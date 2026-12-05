@@ -47,7 +47,6 @@ TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
 REMAINING = {
     "modules/calendar/images/select2.png": "tercero: imagen de Select2",
-    "modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js": "tercero: bootstrap-datetimepicker",
 }
 
 # UL-058, terceros incluidos (2026-12-04): archivos idénticos a una publicación del origen, o con su propio aviso
@@ -102,6 +101,12 @@ extra = [f for f in marker if f not in REMAINING]
 gone = [f for f in REMAINING if f not in marker]
 check(f"only the {len(REMAINING)} listed files keep the {MARKER} placeholder ({len(marker)} found)",
       not extra and not gone, [f"unexpected: {f}" for f in extra] + [f"no longer a placeholder: {f}" for f in gone])
+
+# E-1 (LICENSE-POLICY.md, sección 6): bootstrap-datetimepicker.min.js lleva la licencia del origen (Apache-2.0)
+lic, cr = resolved("modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js")
+ok = lic == "Apache-2.0" and any("Stefan Petre" in c for c in cr) and any(TLANIA in c for c in cr)
+check("E-1: bootstrap-datetimepicker.min.js is Apache-2.0 (upstream holders and Tlania)", ok,
+      [] if ok else [str((lic, cr))])
 
 art = [f for f in untagged if re.fullmatch(r"docs/images/[^/]+\.webp", f)]
 bad = [f for f in art if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c for c in resolved(f)[1])]
