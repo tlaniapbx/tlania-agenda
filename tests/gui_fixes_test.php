@@ -199,6 +199,10 @@ if ($src !== NULL) {
     check($l[0] === 'Filter applied Phone Directory = Internal',
         'T3-38: internal directory filter label: '.$l[0]);
     check($l[1] === 'Filter applied  = ', 'T3-38: without a search the field label stays empty: '.$l[1]);
+    // el campo llega de $_POST: uno que no está en la lista se muestra escapado, nunca como HTML
+    $l = agendaFilterLabels('internal', '<script>x</script>', array('name' => 'Name'), 'a');
+    check($l[1] === 'Filter applied &lt;script&gt;x&lt;/script&gt; = a',
+        'T3-38: an unknown field from the request is escaped: '.$l[1]);
 }
 foreach (array('address_book', 'calendar') as $mod) {
     $isrc = file_get_contents("$repo/modules/$mod/index.php");

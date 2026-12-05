@@ -170,7 +170,9 @@ function agendaCsvLine(array $fields)
 function agendaFilterLabels($directoryType, $field, $comboElements, $pattern)
 {
     $directory = ($directoryType == 'external') ? _tr('External') : _tr('Internal');
-    $fieldLabel = ($field !== NULL && isset($comboElements[$field])) ? $comboElements[$field] : (string)$field;
+    // el campo llega de la petición: si no es una opción conocida se muestra escapado
+    $fieldLabel = ($field !== NULL && isset($comboElements[$field]))
+        ? $comboElements[$field] : htmlspecialchars((string)$field, ENT_QUOTES, 'UTF-8');
     return array(
         _tr('Filter applied ')._tr('Phone Directory').' = '.$directory,
         _tr('Filter applied ').$fieldLabel.' = '.htmlspecialchars((string)$pattern, ENT_QUOTES, 'UTF-8'),
