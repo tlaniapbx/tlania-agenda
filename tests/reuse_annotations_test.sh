@@ -46,11 +46,16 @@ UPSTREAM = "Is" + "sabel Foundation and contributors"  # el nombre se arma para 
 TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
 REMAINING = {
-    "modules/calendar/images/delete.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
     "modules/calendar/images/select2.png": "tercero: imagen de Select2",
-    "modules/calendar/themes/default/css/fullcalendar.css": "tercero: FullCalendar (Adam Shaw), aviso «Docs & License: http://arshaw.com/fullcalendar/»",
     "modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js": "tercero: bootstrap-datetimepicker",
-    "modules/calendar/themes/default/js/fullcalendar.js": "tercero: FullCalendar (Adam Shaw), aviso «Docs & License: http://arshaw.com/fullcalendar/»",
+}
+
+# UL-058, terceros incluidos (2026-12-04): archivos idénticos a una publicación del origen, o con su propio aviso
+# más el texto de licencia del origen; cada patrón debe resolver a la licencia del origen.
+VENDORED = {
+    "modules/calendar/images/delete.png": "CC-BY-2.5",
+    "modules/calendar/themes/default/css/fullcalendar.css": "MIT",
+    "modules/calendar/themes/default/js/fullcalendar.js": "MIT",
 }
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
@@ -112,6 +117,16 @@ if REPO_LICENSE:
     bad = [f for f in deb if resolved(f)[0] != REPO_LICENSE or not any(TLANIA in c for c in resolved(f)[1])]
     check(f"D-B: {len(deb)} Debian packaging files resolve to {REPO_LICENSE} held by Tlania", deb and not bad,
           [f"{f}: {resolved(f)}" for f in bad])
+
+vend, missing = [], []
+for k, lic in VENDORED.items():
+    rx = glob_re(k)
+    hit = [f for f in untagged if rx.match(f) and not any(glob_re(r).match(f) for r in REMAINING)]
+    if not hit: missing.append(k)
+    vend += [(f, lic) for f in hit]
+bad = [f"{f}: {resolved(f)[0]} (expected {lic})" for f, lic in vend if resolved(f)[0] != lic]
+check(f"vendored: {len(vend)} third-party files resolve to their upstream license", not bad and not missing,
+      bad + [f"no file matches {k}" for k in missing])
 
 ids = set()
 for rxs, l, c in rules:
