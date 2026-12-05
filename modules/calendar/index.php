@@ -223,6 +223,12 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             'MSG_ERROR_INVALID_EMAIL'=> _tr('email_no_valid'),
             'MSG_ERROR_NO_EMAILS'   =>  _tr('error_notification_emails'),
             'MSG_CONFIRM_DELETE_EVENT' => _tr('confirm_delete_event'),
+            'MSG_FAILED_CREATE_EVENT'   => _tr('Failed to create new event'),
+            'MSG_FAILED_UPDATE_START'   => _tr('Failed to update event start'),
+            'MSG_FAILED_UPDATE_DURATION'=> _tr('Failed to update event duration'),
+            'MSG_FAILED_UPDATE_EVENT'   => _tr('Failed to update event'),
+            'MSG_FAILED_REMOVE_EVENT'   => _tr('Failed to remove event'),
+            'MSG_FAILED_FETCH_EVENT'    => _tr('Failed to fetch event'),
             'FULLCALENDAR'          =>  calendar_fullcalendar_lang(),
         ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
     ));

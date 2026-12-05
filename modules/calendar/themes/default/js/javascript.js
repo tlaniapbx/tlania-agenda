@@ -1,3 +1,9 @@
+/* Mensaje traducido de arrLang_main (la ventana de contactos carga este script sin él) */
+function calendarMessage(key)
+{
+    return (typeof arrLang_main != 'undefined' && arrLang_main[key]) || key;
+}
+
 // Definir la función String.trim() en caso necesario
 if (!String.prototype.trim) {
 	String.prototype.trim = function() { return this.replace(/^\s+|\s+$/g, ''); }
@@ -119,9 +125,8 @@ $(document).ready(function() {
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // TODO: i18n
                                 result = JSON.parse(result.responseText);
-                                alert('Failed to create new event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarMessage('MSG_FAILED_CREATE_EVENT') + ': ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
                     }
@@ -167,9 +172,8 @@ $(document).ready(function() {
                 //console.debug(response);
             }).fail(function(result) {
                 revertFunc();
-                // TODO: i18n
                 result = JSON.parse(result.responseText);
-                alert('Failed to update event start: ' + result.error.fm + ' - ' + result.error.fd);
+                alert(calendarMessage('MSG_FAILED_UPDATE_START') + ': ' + result.error.fm + ' - ' + result.error.fd);
             });
         },
         eventResize: function( event, dayDelta, minuteDelta, revertFunc,
@@ -184,7 +188,7 @@ $(document).ready(function() {
             }).fail(function(result) {
                 revertFunc();
                 result = JSON.parse(result.responseText);
-                alert('Failed to update event duration: ' + result.error.fm + ' - ' + result.error.fd);
+                alert(calendarMessage('MSG_FAILED_UPDATE_DURATION') + ': ' + result.error.fm + ' - ' + result.error.fd);
             });
         },
         eventClick: function(event, jsEvent, view) {
@@ -359,9 +363,8 @@ function openEventDialog(url)
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // TODO: i18n
                                 result = JSON.parse(result.responseText);
-                                alert('Failed to update event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarMessage('MSG_FAILED_UPDATE_EVENT') + ': ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
                     }
@@ -381,9 +384,8 @@ function openEventDialog(url)
                                 }
                             })
                             .fail(function(result) {
-                                // TODO: i18n
                                 result = JSON.parse(result.responseText);
-                                alert('Failed to remove event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarMessage('MSG_FAILED_REMOVE_EVENT') + ': ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
                     }
@@ -395,9 +397,8 @@ function openEventDialog(url)
             ]
         }).dialog('open');
     }).fail(function (result) {
-        // TODO: i18n
         result = JSON.parse(result.responseText);
-        alert('Failed to fetch event: ' + result.error);
+        alert(calendarMessage('MSG_FAILED_FETCH_EVENT') + ': ' + result.error);
     });
 }
 
