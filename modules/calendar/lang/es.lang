@@ -191,5 +191,11 @@ $arrLangModule=array(
 "Prev" => "Anterior",
 "Next" => "Siguiente",
 "Close" => "Cerrar",
+"Failed to create new event" => "No se pudo crear el evento",
+"Failed to update event start" => "No se pudo actualizar el inicio del evento",
+"Failed to update event duration" => "No se pudo actualizar la duración del evento",
+"Failed to update event" => "No se pudo actualizar el evento",
+"Failed to remove event" => "No se pudo eliminar el evento",
+"Failed to fetch event" => "No se pudo obtener el evento",
 );
 ?>
