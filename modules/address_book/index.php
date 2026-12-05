@@ -460,8 +460,9 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
     $startDate = $endDate = date("Y-m-d H:i:s");
     $oGrid  = new paloSantoGrid($smarty);
 
-    $oGrid->addFilterControl(_tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ", $arrFilter, array("select_directory_type" => "internal"),true);
-    $oGrid->addFilterControl(_tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'), $arrFilter, array("field" => "name","pattern" => ""));
+    $filterLabels = agendaFilterLabels($directory_type, $field, $arrComboElements, $namePattern);
+    $oGrid->addFilterControl($filterLabels[0], $arrFilter, array("select_directory_type" => "internal"),true);
+    $oGrid->addFilterControl($filterLabels[1], $arrFilter, array("field" => "name","pattern" => ""));
 
     $htmlFilter = $oFilterForm->fetchForm("$local_templates_dir/filter_adress_book.tpl", "", $arrFilter);
 
