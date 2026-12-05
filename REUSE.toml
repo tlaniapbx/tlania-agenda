@@ -263,3 +263,31 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, terceros incluidos (2026-12-04); registro: tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.8.
+# Estas anotaciones van al final para prevalecer sobre el marcador LicenseRef-Tlania-Unresolved de las anteriores.
+
+# FullCalendar 1.6.4: la cabecera propia de los dos archivos («(c) 2013 Adam Shaw», «Docs & License:
+# http://arshaw.com/fullcalendar/») remite a la licencia de la publicación; license.txt de
+# github.com/fullcalendar/fullcalendar/releases/download/v1.6.4/fullcalendar-1.6.4.zip (sha256 276a45fb…4e9a928068)
+# es MIT. El CSS difiere del publicado en dos reglas de Issabel y en espacios; el JS lleva el parche de Tlania para
+# jQuery 3 que declara su cabecera.
+[[annotations]]
+path = ["modules/calendar/themes/default/js/fullcalendar.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2013 Adam Shaw", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["modules/calendar/themes/default/css/fullcalendar.css"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2013 Adam Shaw"
+SPDX-License-Identifier = "MIT"
+
+# Silk Icon Set 1.3 de Mark James: idéntico byte a byte a icons/delete.png de famfamfam_silk_icons_v013.zip (copia
+# de web.archive.org de famfamfam.com, sha256 a79becb9…0c4f9a59); readme.txt: «Creative Commons Attribution 2.5».
+[[annotations]]
+path = ["modules/calendar/images/delete.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Mark James (famfamfam.com, Silk Icon Set 1.3)"
+SPDX-License-Identifier = "CC-BY-2.5"
