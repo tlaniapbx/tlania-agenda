@@ -347,13 +347,14 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
 
     $oGrid = new paloSantoGrid($smarty);
     $oGrid->pagingShow(true); // mostrar la sección de paginación.
+    $filterLabels = agendaFilterLabels($directory_type, $field, $arrComboElements, $namePattern);
     $oGrid->addFilterControl(
-        _tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ",
+        $filterLabels[0],
         $arrFilter,
         array("select_directory_type" => "internal"),
         true);
     $oGrid->addFilterControl(
-        _tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'),
+        $filterLabels[1],
         $arrFilter,
         array("field" => "name","pattern" => ""));
 

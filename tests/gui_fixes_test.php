@@ -181,4 +181,29 @@ if (is_file("$framework/libs/paloSantoForm.class.php")) {
     check(FALSE, "framework checkout found at $framework (set AGENDA_FRAMEWORK)");
 }
 
+
+// T3-38: la etiqueta del filtro aplicado mostraba los valores internos sin traducir
+// («Filtro aplicado: Directorio Telefónico = external», «... telefono = 55»). Las dos etiquetas
+// se arman con agendaFilterLabels() con los textos del catálogo (Interno/Externo y el nombre del campo).
+$src = extract_function("$repo/modules/address_book/libs/agendaSecurity.lib.php", 'agendaFilterLabels');
+check($src !== NULL, 'T3-38: agendaSecurity.lib.php defines agendaFilterLabels()');
+if ($src !== NULL) {
+    if (!function_exists('agendaFilterLabels')) eval($src);
+    $combo = array('name' => 'Name', 'telefono' => "Work's Phone Number", 'last_name' => 'Last Name');
+    $l = agendaFilterLabels('external', 'telefono', $combo, '55<b>');
+    check($l[0] === 'Filter applied Phone Directory = External',
+        'T3-38: directory filter label shows the translated directory: '.$l[0]);
+    check($l[1] === "Filter applied Work's Phone Number = 55&lt;b&gt;",
+        'T3-38: field filter label shows the field label and the escaped pattern: '.$l[1]);
+    $l = agendaFilterLabels('internal', NULL, array('name' => 'Name', 'telefono' => 'Extension'), NULL);
+    check($l[0] === 'Filter applied Phone Directory = Internal',
+        'T3-38: internal directory filter label: '.$l[0]);
+    check($l[1] === 'Filter applied  = ', 'T3-38: without a search the field label stays empty: '.$l[1]);
+}
+foreach (array('address_book', 'calendar') as $mod) {
+    $isrc = file_get_contents("$repo/modules/$mod/index.php");
+    check(strpos($isrc, ' =  $directory_type ') === FALSE && strpos($isrc, 'agendaFilterLabels(') !== FALSE,
+        "T3-38: $mod/index.php builds its filter labels with agendaFilterLabels()");
+}
+
 exit($fails > 0 ? 1 : 0);
