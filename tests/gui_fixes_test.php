@@ -133,4 +133,52 @@ $idx = file_get_contents("$repo/modules/address_book/index.php");
 check(strpos($idx, "'select_directory_type' => \$directory_type),") !== FALSE,
     'grid URL still carries the displayed directory type');
 
+// T3-25: con el formulario vacío, el aviso de validación mostraba llaves literales
+// («{Los siguientes campos contienen errores}:»). El aviso se arma con
+// agendaValidationErrorMessage(): sin llaves y con los campos separados por comas.
+$src = extract_function("$repo/modules/address_book/index.php", 'agendaValidationErrorMessage');
+check($src !== NULL, 'T3-25: index.php defines agendaValidationErrorMessage()');
+if ($src !== NULL) {
+    eval($src);
+    $m = agendaValidationErrorMessage(array('First Name' => array(), 'Last Name' => array(), "Work's Phone Number" => array()));
+    check(strpos($m, '{') === FALSE && strpos($m, '}') === FALSE,
+        'T3-25: validation message has no literal braces: '.$m);
+    check($m === "<b>The following fields contain errors:</b><br/>First Name, Last Name, Work&#039;s Phone Number",
+        'T3-25: validation message lists the escaped field labels separated by commas: '.$m);
+    check(agendaValidationErrorMessage(NULL) === '<b>The following fields contain errors:</b><br/>',
+        'T3-25: validation message without fields keeps only the heading');
+}
+check(strpos($idx, '"<b>{"') === FALSE && strpos($idx, '$strErrorMsg = agendaValidationErrorMessage($arrErrores);') !== FALSE,
+    'T3-25: save_adress_book builds its validation message with agendaValidationErrorMessage()');
+
+// Comportamiento previo: el formulario externo sigue exigiendo Nombre, Apellido y Teléfono de
+// trabajo (también los exigen la importación CSV y la ayuda); un contacto completo valida y
+// uno vacío no; en la lista interna nada es obligatorio.
+$framework = getenv('AGENDA_FRAMEWORK') ? rtrim(getenv('AGENDA_FRAMEWORK'), '/')
+    : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
+eval(extract_function("$repo/modules/address_book/index.php", 'createFieldForm'));
+$ext = createFieldForm('external');
+check($ext['name']['REQUIRED'] === 'yes' && $ext['last_name']['REQUIRED'] === 'yes' && $ext['work_phone']['REQUIRED'] === 'yes',
+    'external form still requires name, last name and work phone');
+$int = createFieldForm('internal');
+check($int['name']['REQUIRED'] === 'no' && $int['last_name']['REQUIRED'] === 'no' && $int['work_phone']['REQUIRED'] === 'no',
+    'internal form still requires nothing');
+if (is_file("$framework/libs/paloSantoForm.class.php")) {
+    // paloForm carga misc.lib.php, que declara su propio _tr(): se valida en un proceso aparte.
+    $child = '$f = new paloForm($s, '.var_export($ext, TRUE).'); $_FILES = array();'
+        .' $full = $f->validateForm(array("name" => "Ana", "last_name" => "Pérez", "work_phone" => "5551234", "email" => "ana@example.com"));'
+        .' $g = new paloForm($s, '.var_export($ext, TRUE).');'
+        .' $empty = $g->validateForm(array("name" => "", "last_name" => "", "work_phone" => "", "email" => ""));'
+        .' echo json_encode(array($full, $empty, is_array($g->arrErroresValidacion) ? array_keys($g->arrErroresValidacion) : NULL));';
+    $code = 'chdir('.var_export($framework, TRUE).'); set_include_path('.var_export($framework, TRUE).'.PATH_SEPARATOR.get_include_path());'
+        .' $_FILES = array(); $s = NULL; require_once "libs/paloSantoForm.class.php"; '.$child;
+    $out = shell_exec(escapeshellarg(PHP_BINARY).' -d display_errors=stderr -r '.escapeshellarg($code).' 2>/dev/null');
+    $res = json_decode((string)$out, TRUE);
+    check(is_array($res) && $res[0] === TRUE, 'a full external contact passes validation');
+    check(is_array($res) && $res[1] === FALSE && $res[2] === array('First Name', 'Last Name', "Work's Phone Number"),
+        'an empty external contact fails on name, last name and work phone');
+} else {
+    check(FALSE, "framework checkout found at $framework (set AGENDA_FRAMEWORK)");
+}
+
 exit($fails > 0 ? 1 : 0);
