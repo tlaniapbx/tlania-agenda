@@ -541,8 +541,9 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
                 $typeContact = $iconPublic;
             }
 
+            // AGE-009: nombre y después apellido («Papelería del Centro»)
             $displayName = ($directory_type=='external')
-                ? $adress_book['last_name']." ".$adress_book['name']
+                ? $adress_book['name']." ".$adress_book['last_name']
                 : $adress_book['description'];
             $arrTmp[2]  = "<a href='$showLink'>".$h($displayName)."</a>";
             $arrTmp[3]  = $h(($directory_type=='external')?$adress_book['work_phone']:$adress_book['id']);
