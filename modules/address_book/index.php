@@ -460,8 +460,9 @@ function report_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $
     $startDate = $endDate = date("Y-m-d H:i:s");
     $oGrid  = new paloSantoGrid($smarty);
 
-    $oGrid->addFilterControl(_tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ", $arrFilter, array("select_directory_type" => "internal"),true);
-    $oGrid->addFilterControl(_tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'), $arrFilter, array("field" => "name","pattern" => ""));
+    $filterLabels = agendaFilterLabels($directory_type, $field, $arrComboElements, $namePattern);
+    $oGrid->addFilterControl($filterLabels[0], $arrFilter, array("select_directory_type" => "internal"),true);
+    $oGrid->addFilterControl($filterLabels[1], $arrFilter, array("field" => "name","pattern" => ""));
 
     $htmlFilter = $oFilterForm->fetchForm("$local_templates_dir/filter_adress_book.tpl", "", $arrFilter);
 
@@ -610,6 +611,19 @@ function setASTDBcidname($dsn_agi_manager, $data) {
         (isset($data['name']) ? $data['name'] : '').' '.(isset($data['last_name']) ? $data['last_name'] : ''));
 }
 
+/* Aviso de validación del formulario: título y etiquetas de los campos con error, separadas
+ * por comas y escapadas (antes salía entre llaves literales «{…}:»). */
+function agendaValidationErrorMessage($arrErrores)
+{
+    $campos = array();
+    if (is_array($arrErrores)) {
+        foreach (array_keys($arrErrores) as $k) {
+            $campos[] = htmlspecialchars((string)$k, ENT_QUOTES, 'UTF-8');
+        }
+    }
+    return "<b>"._tr('The following fields contain errors').":</b><br/>".implode(', ', $campos);
+}
+
 function createFieldForm($directory)
 {
     $arrFields = array(
@@ -750,12 +764,7 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
         // Falla la validación básica del formulario
         $smarty->assign("mb_title", _tr("Validation Error"));
         $arrErrores = $oForm->arrErroresValidacion;
-        $strErrorMsg = "<b>{"._tr('The following fields contain errors')."}:</b><br/>";
-        if(is_array($arrErrores) && count($arrErrores) > 0){
-            foreach($arrErrores as $k=>$v) {
-                $strErrorMsg .= "$k, ";
-            }
-        }
+        $strErrorMsg = agendaValidationErrorMessage($arrErrores);
 
         $smarty->assign("mb_message", $strErrorMsg);
 

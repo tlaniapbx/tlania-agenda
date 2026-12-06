@@ -34,7 +34,7 @@ archivos originales, nunca para código de origen externo (*upstream*).
 | Componente | Titulares | Evidencia de licencia |
 |---|---|---|
 | FullCalendar 1.6.4 | Adam Shaw (c) 2013; parche de Tlania para jQuery 3 en el JS | NOASSERTION: la cabecera nombra solo una URL; se entiende que el original es MIT, sin verificar sin conexión |
-| bootstrap-datetimepicker | Stefan Petre 2012; mejoras de Andrew Rowls | Apache-2.0 (cabecera de la hoja de estilos); el JS no lleva aviso; un comentario de parche en el JS |
+| bootstrap-datetimepicker | Stefan Petre 2012; mejoras de Andrew Rowls | Apache-2.0 (cabecera de la hoja de estilos); el JS no lleva aviso y deriva de la publicación del origen (commit cf5963a), con licencia del origen por la decisión E-1; un comentario de parche en el JS |
 
 ## Archivos sin licencia determinada
 

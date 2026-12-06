@@ -41,6 +41,7 @@ function _moduleContent(&$smarty, $module_name)
 {
     require_once "modules/$module_name/configs/default.conf.php";
     require_once "modules/$module_name/libs/calendarutils.lib.php";
+    require_once "modules/$module_name/libs/calendarlang.lib.php";
 
     // TODO: si la funcionalidad vía REST es suficiente, considérese quitar
     require_once "modules/$module_name/libs/paloSantoCalendar.class.php";
@@ -221,6 +222,14 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             'MSG_ERROR_CALLTO'      =>  _tr('call_to_error'),
             'MSG_ERROR_INVALID_EMAIL'=> _tr('email_no_valid'),
             'MSG_ERROR_NO_EMAILS'   =>  _tr('error_notification_emails'),
+            'MSG_CONFIRM_DELETE_EVENT' => _tr('confirm_delete_event'),
+            'MSG_FAILED_CREATE_EVENT'   => _tr('Failed to create new event'),
+            'MSG_FAILED_UPDATE_START'   => _tr('Failed to update event start'),
+            'MSG_FAILED_UPDATE_DURATION'=> _tr('Failed to update event duration'),
+            'MSG_FAILED_UPDATE_EVENT'   => _tr('Failed to update event'),
+            'MSG_FAILED_REMOVE_EVENT'   => _tr('Failed to remove event'),
+            'MSG_FAILED_FETCH_EVENT'    => _tr('Failed to fetch event'),
+            'FULLCALENDAR'          =>  calendar_fullcalendar_lang(),
         ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
     ));
     $smarty->assign('EVENT_DIALOG',
@@ -338,13 +347,14 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
 
     $oGrid = new paloSantoGrid($smarty);
     $oGrid->pagingShow(true); // mostrar la sección de paginación.
+    $filterLabels = agendaFilterLabels($directory_type, $field, $arrComboElements, $namePattern);
     $oGrid->addFilterControl(
-        _tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ",
+        $filterLabels[0],
         $arrFilter,
         array("select_directory_type" => "internal"),
         true);
     $oGrid->addFilterControl(
-        _tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'),
+        $filterLabels[1],
         $arrFilter,
         array("field" => "name","pattern" => ""));
 

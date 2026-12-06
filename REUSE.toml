@@ -94,56 +94,104 @@ SPDX-FileCopyrightText = ["2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com
 SPDX-License-Identifier = "GPL-2.0-only"
 
 # Official Tlania logo and greca art: no per-asset license evidence (media-inventory MED-01); no license granted by this placeholder
-[[annotations]]
-path = [
-  "docs/images/greca_escalonada_piramide.png",
-  "docs/images/logo-horizontal-640.png",
-  "docs/images/logo-horizontal-fondo-oscuro-640.png",
-]
-precedence = "closest"
-SPDX-FileCopyrightText = ["Evert Daniel Romero Garrido (declared holder; creation not documented)"]
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
-
 # Files with no header, notice or sidecar: license not determined (classes L/M); media and inherited UI images per media-inventory MED-12
 [[annotations]]
 path = [
-  ".github/ci/deb13.sh",
-  ".github/ci/deps",
-  ".github/ci/noinstall",
-  ".github/ci/siblings",
-  ".github/ci/skip",
-  ".github/workflows/deb13.yml",
-  ".gitignore",
-  ".gitleaks.toml",
-  "CONTRIBUTING.md",
-  "NOTICE",
-  "README.md",
-  "SECURITY.md",
-  "THIRD_PARTY.md",
-  "debian/changelog",
-  "debian/control",
-  "debian/copyright",
-  "debian/rules",
-  "debian/source/format",
-  "debian/tlania-agenda.install",
-  "debian/tlania-agenda.lintian-overrides",
-  "debian/tlania-agenda.postrm",
-  "debian/tlania-agenda.tmpfiles",
-  "menu.xml",
   "module.conf",
+  "modules/calendar/images/delete.png",
+  "modules/calendar/images/select2.png",
+  "tests/agenda_test.php",
+  "tests/backlog_fixes_test.php",
+  "tests/deb_lifecycle_test.sh",
+  "tests/gui_fixes_test.php",
+  "tests/jquery3_compat_test.php",
+  "tests/lang_es_coverage_test.php",
+  "tests/no_external_endpoints_test.sh",
+  "tests/no_issabel/no_issabel_check.py",
+  "tests/no_issabel_test.sh",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["NOASSERTION"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# Capturas de la ayuda integrada en español (es_hlp_*): recortes de las capturas de pantalla de Tlania
+# del manual y de la guía de capacitación (tlania-docs, docs/manual/img/ui y docs/capacitacion/img/pasos).
+# Obra original de Tlania; sustituyen a las capturas heredadas.
+[[annotations]]
+path = [
+  "modules/address_book/images/es_hlp_address1.png",
+  "modules/address_book/images/es_hlp_address3.png",
+  "modules/address_book/images/es_hlp_address5.png",
+  "modules/calendar/images/es_hlp_calendar.png",
+  "modules/calendar/images/es_hlp_export_ical.png",
+  "modules/calendar/images/es_hlp_newEvent.png",
+  "modules/calendar/images/es_hlp_newEvent2.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-A (2026-12-04): texto heredado de IssabelFoundation/agenda (master,
+# 16871eb) sin aviso propio, idénticos a un archivo del historial del origen. Concesión del origen: README.md:22,
+# «GPLv2 or Later» («either version 2 of the License, or (at your option) any later version»). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "menu.xml",
+  "modules/address_book/scenarios/soap.php",
+  "modules/calendar/themes/default/calendar_event_dialog.tpl",
+  "modules/calendar/themes/default/css/styles.css",
+  "modules/calendar/themes/default/emailbody.tpl",
+  "modules/calendar/themes/default/filter_adress_book.tpl",
+  "setup/db/db.info",
+  "setup/db/install/address_book/1_schema.sql",
+  "setup/db/install/calendar/1_schema.sql",
+  "setup/db/update/address_book/version_sql/1_2.0.0-1_2.0.0-22.sql",
+  "setup/db/update/address_book/version_sql/2_2.4.0-3_2.4.0-4.sql",
+  "setup/db/update/address_book/version_sql/3_2.4.0-4_2.4.0-5.sql",
+  "setup/db/update/calendar/version_sql/1_2.0.0-1_2.0.0-22.sql",
+  "setup/db/update/calendar/version_sql/2_2.0.0-22_2.0.0-26.sql",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-A (2026-12-04): texto heredado de IssabelFoundation/agenda (master,
+# 16871eb) sin aviso propio, con cambios de Tlania (titular adicional con los años de sus commits). Concesión del
+# origen: README.md:22, «GPLv2 or Later» («either version 2 of the License, or (at your option) any later
+# version»). Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "README.md",
   "modules/address_book/help/en.hlp",
   "modules/address_book/help/es.hlp",
   "modules/address_book/help/uk.hlp",
+  "modules/address_book/themes/default/filter_adress_book.tpl",
+  "modules/address_book/themes/default/js/javascript.js",
+  "modules/address_book/themes/default/new_adress_book.tpl",
+  "modules/calendar/help/en.hlp",
+  "modules/calendar/help/es.hlp",
+  "modules/calendar/help/uk.hlp",
+  "modules/calendar/themes/default/address_book_list.tpl",
+  "modules/calendar/themes/default/calendar_gui.tpl",
+  "modules/calendar/themes/default/icalout.tpl",
+  "modules/calendar/themes/default/js/javascript.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-C (2026-12-04): medios heredados de IssabelFoundation/agenda (master,
+# 16871eb) sin aviso propio, idénticos a un archivo del historial del origen. Concesión del origen: README.md:22,
+# «GPLv2 or Later» («either version 2 of the License, or (at your option) any later version»). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
   "modules/address_book/images/Icon-user.png",
   "modules/address_book/images/Icon-user_Thumbnail.png",
   "modules/address_book/images/address_book.png",
   "modules/address_book/images/call.png",
   "modules/address_book/images/contact.png",
-  "modules/address_book/images/es_hlp_address1.png",
-  "modules/address_book/images/es_hlp_address2.png",
-  "modules/address_book/images/es_hlp_address3.png",
-  "modules/address_book/images/es_hlp_address4.png",
-  "modules/address_book/images/es_hlp_address5.png",
   "modules/address_book/images/hlp_address1.png",
   "modules/address_book/images/hlp_address2.png",
   "modules/address_book/images/hlp_address3.png",
@@ -156,23 +204,7 @@ path = [
   "modules/address_book/images/uk_hlp_address3.png",
   "modules/address_book/images/uk_hlp_address4.png",
   "modules/address_book/images/uk_hlp_address5.png",
-  "modules/address_book/scenarios/soap.php",
-  "modules/address_book/themes/default/filter_adress_book.tpl",
-  "modules/address_book/themes/default/js/javascript.js",
-  "modules/address_book/themes/default/new_adress_book.tpl",
-  "modules/calendar/help/en.hlp",
-  "modules/calendar/help/es.hlp",
-  "modules/calendar/help/uk.hlp",
   "modules/calendar/images/agenda_calendar.png",
-  "modules/calendar/images/delete.png",
-  "modules/calendar/images/es_hlp_calendar.png",
-  "modules/calendar/images/es_hlp_dayEvent.png",
-  "modules/calendar/images/es_hlp_export_ical.png",
-  "modules/calendar/images/es_hlp_monthEvent.png",
-  "modules/calendar/images/es_hlp_newEvent.png",
-  "modules/calendar/images/es_hlp_newEvent2.png",
-  "modules/calendar/images/es_hlp_viewEvent.png",
-  "modules/calendar/images/es_hlp_weekEvent.png",
   "modules/calendar/images/hlp_calendar.png",
   "modules/calendar/images/hlp_dayEvent.png",
   "modules/calendar/images/hlp_export_ical.png",
@@ -181,37 +213,93 @@ path = [
   "modules/calendar/images/hlp_newEvent2.png",
   "modules/calendar/images/hlp_viewEvent.png",
   "modules/calendar/images/hlp_weekEvent.png",
-  "modules/calendar/images/select2.png",
   "modules/calendar/images/speaker.png",
-  "modules/calendar/themes/default/address_book_list.tpl",
-  "modules/calendar/themes/default/calendar_event_dialog.tpl",
-  "modules/calendar/themes/default/calendar_gui.tpl",
-  "modules/calendar/themes/default/css/styles.css",
-  "modules/calendar/themes/default/emailbody.tpl",
-  "modules/calendar/themes/default/filter_adress_book.tpl",
-  "modules/calendar/themes/default/icalout.tpl",
-  "modules/calendar/themes/default/js/javascript.js",
-  "setup/db/db.info",
-  "setup/db/install/address_book/1_schema.sql",
-  "setup/db/install/calendar/1_schema.sql",
-  "setup/db/update/address_book/version_sql/1_2.0.0-1_2.0.0-22.sql",
-  "setup/db/update/address_book/version_sql/2_2.4.0-3_2.4.0-4.sql",
-  "setup/db/update/address_book/version_sql/3_2.4.0-4_2.4.0-5.sql",
-  "setup/db/update/calendar/version_sql/1_2.0.0-1_2.0.0-22.sql",
-  "setup/db/update/calendar/version_sql/2_2.0.0-22_2.0.0-26.sql",
-  "tests/agenda_test.php",
-  "tests/backlog_fixes_test.php",
-  "tests/deb_lifecycle_test.sh",
-  "tests/gui_fixes_test.php",
-  "tests/jquery3_compat_test.php",
-  "tests/lang_es_coverage_test.php",
-  "tests/no_external_endpoints_test.sh",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-B (2026-12-04): historial solo de Tlania. Cada archivo se comparó con
+# todo el historial de IssabelFoundation/agenda (master, 16871eb) por contenido, ruta, nombre y similitud de texto
+# >= 0.6 sin encontrar contraparte. Licencia del repositorio y titular de Tlania. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/noinstall",
+  ".github/ci/siblings",
+  ".github/ci/skip",
+  ".github/workflows/deb13.yml",
+  ".gitignore",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "NOTICE",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/rules",
+  "debian/source/format",
+  "debian/tlania-agenda.install",
+  "debian/tlania-agenda.lintian-overrides",
+  "debian/tlania-agenda.postrm",
+  "debian/tlania-agenda.tmpfiles",
   "tests/no_issabel/keep.txt",
-  "tests/no_issabel/no_issabel_check.py",
-  "tests/no_issabel_test.sh",
   "tests/packaging_test.sh",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = ["NOASSERTION"]
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
+# --- UL-058, decisión del propietario D-D (2026-12-04): logotipo y arte de grecas de Tlania (MED-01). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "docs/images/greca_escalonada_piramide.png",
+  "docs/images/logo-horizontal-640.png",
+  "docs/images/logo-horizontal-fondo-oscuro-640.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, terceros incluidos (2026-12-04); registro: tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.8.
+# Estas anotaciones van al final para prevalecer sobre el marcador LicenseRef-Tlania-Unresolved de las anteriores.
+
+# FullCalendar 1.6.4: la cabecera propia de los dos archivos («(c) 2013 Adam Shaw», «Docs & License:
+# http://arshaw.com/fullcalendar/») remite a la licencia de la publicación; license.txt de
+# github.com/fullcalendar/fullcalendar/releases/download/v1.6.4/fullcalendar-1.6.4.zip (sha256 276a45fb…4e9a928068)
+# es MIT. El CSS difiere del publicado en dos reglas de Issabel y en espacios; el JS lleva el parche de Tlania para
+# jQuery 3 que declara su cabecera.
+[[annotations]]
+path = ["modules/calendar/themes/default/js/fullcalendar.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2013 Adam Shaw", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["modules/calendar/themes/default/css/fullcalendar.css"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2013 Adam Shaw"
+SPDX-License-Identifier = "MIT"
+
+# Silk Icon Set 1.3 de Mark James: idéntico byte a byte a icons/delete.png de famfamfam_silk_icons_v013.zip (copia
+# de web.archive.org de famfamfam.com, sha256 a79becb9…0c4f9a59); readme.txt: «Creative Commons Attribution 2.5».
+[[annotations]]
+path = ["modules/calendar/images/delete.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Mark James (famfamfam.com, Silk Icon Set 1.3)"
+SPDX-License-Identifier = "CC-BY-2.5"
+
+# --- UL-058, decisión del propietario E-1 (2026-12-04), «Licencia del origen (Recomendado)»: el JS deriva de
+# js/bootstrap-datetimepicker.min.js de github.com/smalot/bootstrap-datetimepicker, commit cf5963a (2015-09-17),
+# con el parche de jQuery 3 y su comentario de cabecera; licencia del origen («Licensed under the Apache License,
+# Version 2.0», cabecera de js/bootstrap-datetimepicker.js). Registro: tlania-distro docs/legal/LICENSE-POLICY.md,
+# sección 6.
+[[annotations]]
+path = ["modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Copyright 2012 Stefan Petre", "Improvements by Andrew Rowls, Sébastien Malot, Yun Lai, Kenneth Henderick, CuGBabyBeaR and Christian Vaas", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "Apache-2.0"

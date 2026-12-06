@@ -1,3 +1,9 @@
+/* Mensaje traducido de arrLang_main (la ventana de contactos carga este script sin él) */
+function calendarMessage(key)
+{
+    return (typeof arrLang_main != 'undefined' && arrLang_main[key]) || key;
+}
+
 // Definir la función String.trim() en caso necesario
 if (!String.prototype.trim) {
 	String.prototype.trim = function() { return this.replace(/^\s+|\s+$/g, ''); }
@@ -75,8 +81,17 @@ $(document).ready(function() {
      * al momento de dibujarse, y si el DatePicker se inicializa después, la
      * columna del último día de la semana se aplasta. */
 
-    // Definición del calendario para navegar
+    // Definición del calendario para navegar, con los nombres en el idioma de la interfaz
+    // la ventana de contactos carga este script sin arrLang_main
+    var fc = (typeof arrLang_main != 'undefined' && arrLang_main['FULLCALENDAR']) || {};
     $("#calendar_datepick").datepicker({
+        monthNames: fc.monthNames,
+        monthNamesShort: fc.monthNamesShort,
+        dayNames: fc.dayNames,
+        dayNamesShort: fc.dayNamesShort,
+        dayNamesMin: fc.dayNamesMin,
+        prevText: fc.prevText,
+        nextText: fc.nextText,
         firstDay: 1,
         changeYear: true,
         changeMonth: true,
@@ -110,9 +125,8 @@ $(document).ready(function() {
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                                 result = JSON.parse(result.responseText);
-                                alert('Failed to create new event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarMessage('MSG_FAILED_CREATE_EVENT') + ': ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
                     }
@@ -128,7 +142,7 @@ $(document).ready(function() {
     /* Definición del widget principal del calendario. Este script también se
      * pide desde el popup de contactos telefónicos, que no incluye fullCalendar.
      * Por lo tanto se verifica si fullCalendar está disponible. */
-    if (typeof $('#calendar_main').fullCalendar != 'undefined') $('#calendar_main').fullCalendar({
+    if (typeof $('#calendar_main').fullCalendar != 'undefined') $('#calendar_main').fullCalendar($.extend({
         theme: true,    // Usar tema actual de jQueryUI
         editable: true, // Habilitar modificación de eventos (drag/resize)
         timeFormat: 'H:mm{ - H:mm}',
@@ -158,9 +172,8 @@ $(document).ready(function() {
                 //console.debug(response);
             }).fail(function(result) {
                 revertFunc();
-                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                 result = JSON.parse(result.responseText);
-                alert('Failed to update event start: ' + result.error.fm + ' - ' + result.error.fd);
+                alert(calendarMessage('MSG_FAILED_UPDATE_START') + ': ' + result.error.fm + ' - ' + result.error.fd);
             });
         },
         eventResize: function( event, dayDelta, minuteDelta, revertFunc,
@@ -175,7 +188,7 @@ $(document).ready(function() {
             }).fail(function(result) {
                 revertFunc();
                 result = JSON.parse(result.responseText);
-                alert('Failed to update event duration: ' + result.error.fm + ' - ' + result.error.fd);
+                alert(calendarMessage('MSG_FAILED_UPDATE_DURATION') + ': ' + result.error.fm + ' - ' + result.error.fd);
             });
         },
         eventClick: function(event, jsEvent, view) {
@@ -184,7 +197,7 @@ $(document).ready(function() {
             // Al devolver FALSE se impide que se abra en navegador el url REST
             return false;
         }
-    });
+    }, fc));
 
     // Color del título del calendario
     $('.fc-header-title').css('color', '#E35332');
@@ -194,7 +207,8 @@ $(document).ready(function() {
         autoOpen: false,
         width: 450,
         height: 500,
-        modal: true
+        modal: true,
+        closeText: fc.closeText
     });
     // jQuery UI 1.12+: el aspecto de botón de alternancia para casillas es checkboxradio
     $('#CheckBoxRemi').checkboxradio({icon: false});
@@ -349,9 +363,8 @@ function openEventDialog(url)
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                                 result = JSON.parse(result.responseText);
-                                alert('Failed to update event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarMessage('MSG_FAILED_UPDATE_EVENT') + ': ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
                     }
@@ -361,8 +374,7 @@ function openEventDialog(url)
                     click: function() {
                         var self = this;
 
-                        // Pendiente de traducir: la pregunta de confirmación que sigue está escrita en inglés dentro del código y no pasa por los archivos de idioma del módulo.
-                        if (confirm('Are you sure this event should be removed?')){
+                        if (confirm(arrLang_main['MSG_CONFIRM_DELETE_EVENT'])){
                             $.ajax({
                                 type: 'DELETE',
                                 url: url,
@@ -372,9 +384,8 @@ function openEventDialog(url)
                                 }
                             })
                             .fail(function(result) {
-                                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                                 result = JSON.parse(result.responseText);
-                                alert('Failed to remove event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarMessage('MSG_FAILED_REMOVE_EVENT') + ': ' + result.error.fm + ' - ' + result.error.fd);
                             });
                         }
                     }
@@ -386,9 +397,8 @@ function openEventDialog(url)
             ]
         }).dialog('open');
     }).fail(function (result) {
-        // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
         result = JSON.parse(result.responseText);
-        alert('Failed to fetch event: ' + result.error);
+        alert(calendarMessage('MSG_FAILED_FETCH_EVENT') + ': ' + result.error);
     });
 }
 

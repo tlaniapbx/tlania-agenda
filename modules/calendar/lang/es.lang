@@ -60,6 +60,8 @@ $arrLangModule=array(
 "Hour_end" => "Hora Final",
 "Day" => "Día",
 "Week" => "Semana",
+"Today" => "Hoy",
+"confirm_delete_event" => "¿Seguro que desea eliminar este evento?",
 "Error get Data" => "Error al traer datos",
 "notification" => "Habilitar Notificación por email",
 "notification_email" => "Emails a Notificar",
@@ -186,5 +188,14 @@ $arrLangModule=array(
 "Invalid interval for remainder timer" => "Intervalo no válido para el temporizador del recordatorio",
 "Calendar Event" => "Evento de calendario",
 "Unable to create callfile for event in calendar" => "No se pudo crear el archivo de llamada (callfile) para el evento del calendario",
+"Prev" => "Anterior",
+"Next" => "Siguiente",
+"Close" => "Cerrar",
+"Failed to create new event" => "No se pudo crear el evento",
+"Failed to update event start" => "No se pudo actualizar el inicio del evento",
+"Failed to update event duration" => "No se pudo actualizar la duración del evento",
+"Failed to update event" => "No se pudo actualizar el evento",
+"Failed to remove event" => "No se pudo eliminar el evento",
+"Failed to fetch event" => "No se pudo obtener el evento",
 );
 ?>

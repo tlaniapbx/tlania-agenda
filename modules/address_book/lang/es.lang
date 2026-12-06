@@ -24,7 +24,7 @@ global $arrLangModule;
 $arrLangModule=array(
 "New Contact" => "Nuevo Contacto",
 "Address Book" => "Libreta de Direcciones",
-"Are you sure you wish to delete the contact." => "Estás seguro de eliminar el contacto.",
+"Are you sure you wish to delete the contact." => "¿Está seguro de eliminar el contacto?",
 "First Name" => "Nombre",
 "Last Name" => "Apellido",
 "Phone Number" => "Teléfono",
@@ -51,7 +51,7 @@ $arrLangModule=array(
 "Show" => "Mostrar",
 "Email" => "Correo electrónico",
 "File" => "Archivo",
-"Possible file upload attack. Filename" => "Possible file upload attack. Filename",
+"Possible file upload attack. Filename" => "Posible ataque mediante la carga de archivos. Nombre del archivo",
 "Please read the lines in the footer" => "Por favor lea las líneas en el pie de página",
 "Verify the header" => "Verificar la cabecera",
 "At minimum there must be the columns" => "Como mínimo deben estar las columnas",

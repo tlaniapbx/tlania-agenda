@@ -2,7 +2,7 @@
     <tr class="letra12">
             <td width="13%" align="right">{$Phone_Directory}:</td>
             <td width="15%" align="left">
-                <select name="select_directory_type" onchange='submit();'>
+                <select name="select_directory_type" onchange="this.form.action = this.form.action.replace(/([?&]select_directory_type=)[^&]*/, '$1' + encodeURIComponent(this.value)); this.form.submit();">
                     <option value="internal" {$internal_sel}>{$Internal}</option>
                     <option value="external" {$external_sel}>{$External}</option>
                 </select>

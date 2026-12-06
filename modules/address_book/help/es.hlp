@@ -6,46 +6,48 @@
 <body>
 
 <h1>{$node_name}</h1>
-<p>La opción "Libreta de Direcciones" del menú "Agenda" muestra un directorio telefónico que contiene números de teléfono internos y externos. Las extensiones internas son aquellas que han sido creadas en el módulo PBX y por lo tanto no pueden ser modificadas desde este módulo. Los números de teléfono externos son los que han sido creados por el usuario desde este módulo y no pertenecen a Tlania. Para agregar un número de teléfono externo haga click en el botón "Nuevo Contacto".</p>
-<p>La siguiente figura muestra una lista de extensiones internas:</p>
+<p>La pantalla «Libreta de Direcciones», del menú «Agenda», es el directorio telefónico de Tlania. Reúne dos tipos de números:</p>
+<ul>
+<li><b>Internos:</b> las extensiones creadas en el módulo PBX. Se muestran aquí, pero solo se modifican desde el PBX.</li>
+<li><b>Externos:</b> los contactos que usted agrega desde esta pantalla, por ejemplo clientes o proveedores.</li>
+</ul>
+<p>Para cambiar de lista o buscar un contacto, pulse «Mostrar Filtro», elija «Interno» o «Externo» en «Directorio Telefónico», escriba si quiere un nombre o número y pulse «Mostrar».</p>
+<p>La figura 1 muestra la lista de contactos externos. Desde ahí puede crear un contacto con «Nuevo Contacto», buscar con «Mostrar Filtro» y abrir, modificar o eliminar los contactos que usted creó. La lista interna tiene las mismas columnas, pero muestra el número de extensión en lugar del teléfono de trabajo. Si su usuario no tiene una extensión asignada, arriba de la lista aparece un aviso con un enlace para asignársela.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address1.png" border="0" />
 <p>Figura 1</p></div>
-<br/>
-<p>La figura 2 muestra una lista de números de teléfono externos. Usted puede modificar o eliminar estos números de teléfono:</p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address2.png" border="0" />
-<p>Figura 2</p></div>
 <br />
 
-<p>A continuación una breve descripción de cada campo:</p>
+<p>Columnas de la lista:</p>
 <table class="inline">
-<tr><th>Nombre</th><th>Descripción</th></tr>
-<tr><td>Nombre</td><td>Nombre de la extensión</td></tr>
-<tr><td>Extensión</td><td>Número de extensión</td></tr>
-<tr><td>Correo electrónico</td><td>Dirección de correo electrónico</td></tr>
-<tr><td>Llamar</td><td>Al hacer click en el ícono de aquí se procederá a llamar a la extensión. Recuerde que el usuario actual debe asociar un número de extensión a su cuenta con el fin de realizar llamadas desde aquí (para hacerlo vaya a "Sistema -> Usuarios"</td></tr>
-<tr><td>Transferir</td><td>Transfiere la llamada a otra extensión</td></tr>
+<tr><th>Columna</th><th>Descripción</th></tr>
+<tr><td>Foto</td><td>Fotografía del contacto, si se cargó una.</td></tr>
+<tr><td>Nombre</td><td>Nombre de la extensión o del contacto. Pulse el nombre para ver todos sus datos.</td></tr>
+<tr><td>Extensión / Teléfono de trabajo</td><td>Número de la extensión (lista interna) o teléfono de trabajo del contacto (lista externa).</td></tr>
+<tr><td>Correo electrónico</td><td>Dirección de correo electrónico.</td></tr>
+<tr><td>Llamar</td><td>Al pulsar el ícono, Tlania hace sonar primero su extensión y, cuando usted contesta, marca a este número. Para usarlo, su usuario debe tener una extensión asignada; si no la tiene, pida al administrador que se la asigne en «Sistema &gt; Usuarios &gt; Usuarios».</td></tr>
+<tr><td>Transferir</td><td>Pasa la llamada que usted tiene en curso a este número.</td></tr>
 <tr>
 	<td>Tipo de Contacto</td>
 	<td>
-		<p><img src="../modules/{$node_id}/images/public.png" border="0" /> Contacto público: Creado por otro usuario (no editable)</p>
-		<p><img src="../modules/{$node_id}/images/public_edit.png" border="0" /> Contacto público: Editable por el usuario quien lo creó.</p>
-		<p><img src="../modules/{$node_id}/images/contact.png" border="0" /> Contacto privado: Editable por el usuario quien lo creó.</p>
+		<p><img src="../modules/{$node_id}/images/public.png" border="0" /> Contacto público creado por otro usuario: usted puede verlo, pero no modificarlo.</p>
+		<p><img src="../modules/{$node_id}/images/public_edit.png" border="0" /> Contacto público creado por usted: todos lo ven y solo usted lo modifica.</p>
+		<p><img src="../modules/{$node_id}/images/contact.png" border="0" /> Contacto privado: solo usted lo ve y lo modifica.</p>
 	</td>
 </tr>
 </table>
 <br />
-<h2>Creación de nuevo contacto</h2>
-<p>Para crear un nuevo contacto usted debe hacer click en el botón "Nuevo Contacto" y llenar el formulario. Estos contactos no son considerados como extensiones internas. <i>Figura 3</i></p>
+<h2>Crear un contacto nuevo</h2>
+<p>Pulse el botón «Nuevo Contacto», deje marcada la opción «Nuevo Contacto» y llene el formulario. Los campos con asterisco (*) son obligatorios: «Nombre», «Apellido» y «Teléfono de trabajo». Elija «Contacto Privado» o «Contacto Público» y pulse «Guardar» (figura 2). Estos contactos se guardan en la lista externa; no son extensiones del PBX.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address3.png" border="0" />
-<p>Figura 3</p></div>
+<p>Figura 2</p></div>
 <br />
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address4.png" border="0" />
-<p>Figura 4</p></div>
+<p>Al pulsar el nombre de un contacto se abren sus datos. Desde ahí puede pulsar «Editar» para cambiarlos o «Cancelar» para volver a la lista.</p>
 <br />
-<p>Usted también puede agregar nuevos contactos importando un archivo CSV con la información de los contactos. Los campos que debe contener este archivo son: Name, Last Name, Phone Number. Estos nombres deben estar como cabecera del archivo y separados con coma, así como sus valores.</p>
-<p>También puede exportar la lista de contactos actual haciendo click en el botón "Descargar Libreta de Direcciones".</p>
+<h2>Importar y exportar contactos (CSV)</h2>
+<p>Para agregar muchos contactos a la vez, pulse «Nuevo Contacto», elija la opción «Libreta de Direcciones desde CSV», seleccione el archivo y pulse «Guardar» (figura 3). La primera línea del archivo es la cabecera y debe tener, como mínimo, estas tres columnas separadas por comas, escritas tal cual: <code>Name</code>, <code>Last Name</code> y <code>Phone Number</code>. Los contactos que ya existen en la libreta no se vuelven a crear.</p>
+<p>Para guardar una copia de sus contactos en un archivo CSV, pulse el enlace «Descargar Libreta de Direcciones».</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_address5.png" border="0" />
-<p>Figura 5</p></div>
+<p>Figura 3</p></div>
 <br />
 </body>
 </html>
