@@ -110,7 +110,7 @@ $(document).ready(function() {
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // TODO: i18n
+                                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                                 result = JSON.parse(result.responseText);
                                 alert('Failed to create new event: ' + result.error.fm + ' - ' + result.error.fd);
                             });
@@ -158,7 +158,7 @@ $(document).ready(function() {
                 //console.debug(response);
             }).fail(function(result) {
                 revertFunc();
-                // TODO: i18n
+                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                 result = JSON.parse(result.responseText);
                 alert('Failed to update event start: ' + result.error.fm + ' - ' + result.error.fd);
             });
@@ -349,7 +349,7 @@ function openEventDialog(url)
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // TODO: i18n
+                                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                                 result = JSON.parse(result.responseText);
                                 alert('Failed to update event: ' + result.error.fm + ' - ' + result.error.fd);
                             });
@@ -361,7 +361,7 @@ function openEventDialog(url)
                     click: function() {
                         var self = this;
 
-                        // TODO: i18n
+                        // Pendiente de traducir: la pregunta de confirmación que sigue está escrita en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                         if (confirm('Are you sure this event should be removed?')){
                             $.ajax({
                                 type: 'DELETE',
@@ -372,7 +372,7 @@ function openEventDialog(url)
                                 }
                             })
                             .fail(function(result) {
-                                // TODO: i18n
+                                // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
                                 result = JSON.parse(result.responseText);
                                 alert('Failed to remove event: ' + result.error.fm + ' - ' + result.error.fd);
                             });
@@ -386,7 +386,7 @@ function openEventDialog(url)
             ]
         }).dialog('open');
     }).fail(function (result) {
-        // TODO: i18n
+        // Pendiente de traducir: el aviso de error que sigue está escrito en inglés dentro del código y no pasa por los archivos de idioma del módulo.
         result = JSON.parse(result.responseText);
         alert('Failed to fetch event: ' + result.error);
     });
