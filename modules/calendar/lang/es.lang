@@ -212,5 +212,11 @@ $arrLangModule=array(
 "Failed to update event" => "No se pudo actualizar el evento",
 "Failed to remove event" => "No se pudo eliminar el evento",
 "Failed to fetch event" => "No se pudo obtener el evento",
+"Unable to set reminder" => "No se pudo programar el recordatorio",
+"Internal server error while saving the event" => "Error interno del servidor al guardar el evento",
+"The server returned an unexpected response (HTTP %s)" => "El servidor devolvió una respuesta inesperada (HTTP %s)",
+"The server could not be reached" => "No se pudo contactar al servidor",
+"Invalid date, expected yyyy-mm-dd hh:mm" => "Fecha no válida; use el formato aaaa-mm-dd hh:mm",
+"Unexpected error in the page" => "Error inesperado en la página",
 );
 ?>

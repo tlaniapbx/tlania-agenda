@@ -189,5 +189,11 @@ $arrLangModule=array(
 "Failed to update event" => "Failed to update event",
 "Failed to remove event" => "Failed to remove event",
 "Failed to fetch event" => "Failed to fetch event",
+"Unable to set reminder" => "Unable to set reminder",
+"Internal server error while saving the event" => "Internal server error while saving the event",
+"The server returned an unexpected response (HTTP %s)" => "The server returned an unexpected response (HTTP %s)",
+"The server could not be reached" => "The server could not be reached",
+"Invalid date, expected yyyy-mm-dd hh:mm" => "Invalid date, expected yyyy-mm-dd hh:mm",
+"Unexpected error in the page" => "Unexpected error in the page",
 );
 ?>

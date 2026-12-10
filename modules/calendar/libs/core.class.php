@@ -543,7 +543,7 @@ class core_Calendar
             if (is_null($this->errMsg)) {
                 $this->errMsg["fc"] = 'PARAMERROR';
                 $this->errMsg["fm"] = 'Invalid reminder';
-                $this->errMsg["fd"] = 'Unable to set reminder - '.$e->getMessage();
+                $this->errMsg["fd"] = _tr('Unable to set reminder').' - '.$e->getMessage();
                 $this->errMsg["cn"] = get_class($this);
             }
             return false;
@@ -644,7 +644,7 @@ class core_Calendar
             if (is_null($this->errMsg)) {
                 $this->errMsg["fc"] = 'PARAMERROR';
                 $this->errMsg["fm"] = 'Invalid reminder';
-                $this->errMsg["fd"] = 'Unable to set reminder - '.$e->getMessage();
+                $this->errMsg["fd"] = _tr('Unable to set reminder').' - '.$e->getMessage();
                 $this->errMsg["cn"] = get_class($this);
             }
             return false;
