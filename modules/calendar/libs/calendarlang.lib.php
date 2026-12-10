@@ -53,5 +53,7 @@ function calendar_fullcalendar_lang()
         'prevText'        => _tr('Prev'),
         'nextText'        => _tr('Next'),
         'closeText'       => _tr('Close'),
+        // fila de eventos de todo el día de las vistas Semana y Día (A-08)
+        'allDayText'      => _tr('all-day'),
     );
 }

@@ -92,12 +92,24 @@ check(strpos($js, 'prevText: fc.prevText') !== false && strpos($js, 'nextText: f
     'el calendario pequeño recibe las flechas traducidas');
 check(preg_match('/\$\(\'#calendar_eventdialog\'\)\.dialog\(\{\s*autoOpen: false,[^}]*closeText: fc\.closeText/s', $js) === 1,
     'el diálogo de eventos recibe el texto de cerrar traducido');
+// A-08 (recorrido de alpha.6): la fila de eventos de todo el día de las vistas Semana y Día decía «all-day»
+if (is_file($lib)) {
+    $l = calendar_fullcalendar_lang();
+    check(($l['allDayText'] ?? '') === 'todo el día', 'la fila de todo el día dice «todo el día» en español');
+}
+$en = array();
+$arrLangModule = array();
+include "$repo/modules/calendar/lang/en.lang";
+$en = $arrLangModule;
+check(($en['all-day'] ?? '') === 'all-day', 'en inglés la fila de todo el día sigue diciendo «all-day»');
+
 // en inglés los textos siguen siendo los de jQuery UI
 $GLOBALS['ES'] = array();
 if (is_file($lib)) {
     $l = calendar_fullcalendar_lang();
     check(($l['closeText'] ?? '') === 'Close' && ($l['prevText'] ?? '') === 'Prev' && ($l['nextText'] ?? '') === 'Next',
         'sin traducción quedan «Close», «Prev» y «Next», como antes');
+    check(($l['allDayText'] ?? '') === 'all-day', 'sin traducción la fila de todo el día dice «all-day», como antes');
 }
 
 echo $fails === 0 ? "RESULT: all passed\n" : "RESULT: $fails failed\n";
