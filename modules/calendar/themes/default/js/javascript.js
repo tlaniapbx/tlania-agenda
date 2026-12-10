@@ -116,6 +116,7 @@ $(document).ready(function() {
             buttons: [
                 {
                     text: arrLang_main['LBL_SAVE'],
+                    'class': 'calendar-dialog-save',
                     click: function() {
                         var self = this;
                         var d = saveEventDialog('/rest.php/' + getCurrentTlaniaModule() + '/CalendarEvent');
@@ -208,7 +209,9 @@ $(document).ready(function() {
         width: 450,
         height: 500,
         modal: true,
-        closeText: fc.closeText
+        closeText: fc.closeText,
+        // jQuery UI coloca el diálogo fuera del contenido del módulo: la clase le aplica los colores del tema (A-09)
+        classes: { 'ui-dialog': 'calendar-event-dialog' }
     });
     // jQuery UI 1.12+: el aspecto de botón de alternancia para casillas es checkboxradio
     $('#CheckBoxRemi').checkboxradio({icon: false});
@@ -354,6 +357,7 @@ function openEventDialog(url)
             buttons: [
                 {
                     text: arrLang_main['LBL_SAVE'],
+                    'class': 'calendar-dialog-save',
                     click: function() {
                         var self = this;
                         var d = saveEventDialog(url);

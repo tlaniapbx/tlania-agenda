@@ -50,13 +50,73 @@
     vertical-align:top;
 }
 
-.counter{
-    position: relative;
-    top: -4px;
-    right: 0px;
+/* A-09: diálogo «Nuevo Evento» / «Editar Evento» con los colores del tema. jQuery UI lo coloca fuera de
+   .neo-module-content, donde el tema no estiliza los controles; los tokens --tl-* cambian solos entre el
+   modo claro y el oscuro (tlania3). El segundo valor de var() es el color del tema claro. */
+.calendar-event-dialog .datepicker-button {
+    color: #fff !important;
+    background-color: var(--tl-primary, #006847) !important;
+    border-color: var(--tl-primary, #006847) !important;
+}
+.calendar-event-dialog .datepicker-button:hover {
+    background-color: var(--tl-primary-hover, #004C35) !important;
+}
+.calendar-event-dialog .ui-dialog-buttonpane button {
+    height: 36px;
+    padding: 0 14px !important;
+    font-weight: 600;
+    color: var(--tl-text, #17212B) !important;
+    background: var(--tl-surface, #FFFFFF) !important;
+    border: 1px solid var(--tl-outline, #D7DFDC) !important;
+    border-radius: var(--tl-radius, 8px) !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+.calendar-event-dialog .ui-dialog-buttonpane button:hover,
+.calendar-event-dialog .ui-dialog-buttonpane button:focus {
+    background: var(--tl-subtle, #F0F4F2) !important;
+    border-color: var(--tl-control-border, #778780) !important;
+}
+.calendar-event-dialog .ui-dialog-buttonpane button.calendar-dialog-save {
+    color: #fff !important;
+    background: var(--tl-primary, #006847) !important;
+    border-color: var(--tl-primary, #006847) !important;
+}
+.calendar-event-dialog .ui-dialog-buttonpane button.calendar-dialog-save:hover,
+.calendar-event-dialog .ui-dialog-buttonpane button.calendar-dialog-save:focus {
+    background: var(--tl-primary-hover, #004C35) !important;
+    border-color: var(--tl-primary-hover, #004C35) !important;
+}
+.calendar-event-dialog select {
+    min-height: 36px;
+    padding: 6px 32px 6px 12px;
+    color: var(--tl-text, #17212B) !important;
+    border: 1px solid var(--tl-outline, #D7DFDC) !important;
+    border-radius: var(--tl-radius, 8px);
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--tl-surface, #FFFFFF) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2352616B' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important;
+}
+.calendar-event-dialog select:focus {
+    outline: none;
+    border-color: var(--tl-primary, #006847) !important;
+    box-shadow: 0 0 0 3px var(--tl-primary-ring, rgba(0, 104, 71, .18));
+}
+.calendar-tts-field {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+.calendar-event-dialog .counter {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tl-text-muted, #52616B);
 }
 
 .countExceeded{
     color:#e00;
+}
+.calendar-event-dialog .counter.countExceeded {
+    color: var(--tl-danger, #B42318);
 }
 

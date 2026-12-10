@@ -48,11 +48,11 @@
     <tr class="letra12 remin subElemento" height="40px">
         <td align="left" colspan="3">
             <b>{$tts.LABEL}: <span  class="required">*</span>&nbsp;&nbsp;&nbsp;</b>
-            <b><span class="counter">140</span></b>
             <a id="listenTTS" style="cursor: pointer;">
                 <img src="modules/{$module_name}/images/speaker.png" style="position: relative; right: 0px;" alt="{$Listen}" title="{$Listen_here}"/>
             </a>
-            <div>{$tts.INPUT}</div>
+            {* el contador de caracteres disponibles va junto a su campo (A-09) *}
+            <div class="calendar-tts-field">{$tts.INPUT}<span class="counter">140</span></div>
         </td>
     </tr>
     <tr id="rowNotificateEmail">
