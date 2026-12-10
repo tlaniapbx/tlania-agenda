@@ -229,6 +229,10 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             'MSG_FAILED_UPDATE_EVENT'   => _tr('Failed to update event'),
             'MSG_FAILED_REMOVE_EVENT'   => _tr('Failed to remove event'),
             'MSG_FAILED_FETCH_EVENT'    => _tr('Failed to fetch event'),
+            'MSG_SERVER_ERROR'          => _tr('The server returned an unexpected response (HTTP %s)'),
+            'MSG_SERVER_UNREACHABLE'    => _tr('The server could not be reached'),
+            'MSG_ERROR_DATE_FORMAT'     => _tr('Invalid date, expected yyyy-mm-dd hh:mm'),
+            'MSG_UNEXPECTED_ERROR'      => _tr('Unexpected error in the page'),
             'FULLCALENDAR'          =>  calendar_fullcalendar_lang(),
         ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
     ));

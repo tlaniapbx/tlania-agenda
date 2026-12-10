@@ -60,6 +60,19 @@ function calendarEventCsrfRefusal()
     return $json->createJSON();
 }
 
+/* Respuesta 500 en JSON para un error interno de PHP al guardar un evento: sin esto, el error
+ * terminaba en una respuesta vacía y el diálogo se quedaba abierto sin mensaje (T5-07). */
+function calendarEventInternalError($e)
+{
+    error_log('CalendarEvent: '.get_class($e).': '.$e->getMessage().' at '.$e->getFile().':'.$e->getLine());
+    header('HTTP/1.1 500 Internal Server Error');
+    $json = new paloSantoJSON();
+    $json->set_status("ERROR");
+    $json->set_error(array('fc' => 'INTERNAL', 'fm' => 'Internal error',
+        'fd' => _tr('Internal server error while saving the event').': '.$e->getMessage(), 'cn' => 'CalendarEvent'));
+    return $json->createJSON();
+}
+
 define('REST_CALENDAR_BASEURL', '/rest.php/'.$arrConf['module_name'].'/CalendarEvent/');
 
 class CalendarEvent
@@ -175,12 +188,16 @@ class CalendarEventBase extends REST_Resource
             if (!isset($_POST[$k])) $_POST[$k] = NULL;
         }
 
-        $pCore_Calendar      = new core_Calendar();
-        $result = $pCore_Calendar->addCalendarEvent($_POST['startdate'],
-            $_POST['enddate'], $_POST['subject'], $_POST['description'],
-            $_POST['asterisk_call'], $_POST['recording'], $_POST['call_to'],
-            $_POST['reminder_timer'], $_POST['color'], $_POST['emails_notification'],
-            TRUE);
+        try {
+            $pCore_Calendar      = new core_Calendar();
+            $result = $pCore_Calendar->addCalendarEvent($_POST['startdate'],
+                $_POST['enddate'], $_POST['subject'], $_POST['description'],
+                $_POST['asterisk_call'], $_POST['recording'], $_POST['call_to'],
+                $_POST['reminder_timer'], $_POST['color'], $_POST['emails_notification'],
+                TRUE);
+        } catch (Throwable $e) {
+            return calendarEventInternalError($e);
+        }
         if ($result !== FALSE) {
             Header('HTTP/1.1 201 Created');
             Header('Location: '.REST_CALENDAR_BASEURL.$result);
@@ -257,12 +274,16 @@ class CalendarEventById extends REST_Resource
             'emails_notification') as $k)
             if (!isset($_POST[$k])) $_POST[$k] = NULL;
 
-        $pCore_Calendar = new core_Calendar();
-        $result = $pCore_Calendar->editCalendarEvent($this->_idNumero,
-            $_POST['startdate'], $_POST['enddate'], $_POST['subject'],
-            $_POST['description'], $_POST['asterisk_call'], $_POST['recording'],
-            $_POST['call_to'], $_POST['reminder_timer'], $_POST['color'],
-            $_POST['emails_notification']);
+        try {
+            $pCore_Calendar = new core_Calendar();
+            $result = $pCore_Calendar->editCalendarEvent($this->_idNumero,
+                $_POST['startdate'], $_POST['enddate'], $_POST['subject'],
+                $_POST['description'], $_POST['asterisk_call'], $_POST['recording'],
+                $_POST['call_to'], $_POST['reminder_timer'], $_POST['color'],
+                $_POST['emails_notification']);
+        } catch (Throwable $e) {
+            return calendarEventInternalError($e);
+        }
         if ($result !== FALSE) {
             header('HTTP/1.1 204 No Content');
             return 'null';

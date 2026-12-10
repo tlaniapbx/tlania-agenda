@@ -64,6 +64,13 @@ function calendarTtsEngine($festival = TRUE)
     return $festival ? 'Festival' : NULL;
 }
 
+/* TRUE cuando hay un motor de texto a voz para la llamada de recordatorio: picotts, flite con
+ * tlania-tts.agi o el servicio festival activo. */
+function calendarTtsAvailable()
+{
+    return !is_null(calendarTtsEngine(FALSE)) || isFestivalActive();
+}
+
 function calendarTtsAppData($app, $tts, $lang = '')
 {
     $tts = trim(preg_replace('/\s+/', ' ', str_replace(array(',', '|', '"', '\\'), ' ', (string)$tts)));
