@@ -31,7 +31,7 @@
 <tr><td>Configure llamadas de recordatorio</td><td>Marque esta casilla si quiere que Tlania le avise del evento con una llamada telefónica.</td></tr>
 <tr><td>Llamar a</td><td>Extensión que sonará para recordarle el evento. Solo se permiten extensiones internas. Con «Buscar en Libreta de direcciones» puede elegirla de la libreta.</td></tr>
 <tr><td>Recordar</td><td>Cuánto tiempo antes de que empiece el evento se hace la llamada: 10, 30 o 60 minutos antes.</td></tr>
-<tr><td>Texto a voz</td><td>Mensaje que escuchará al contestar la llamada de recordatorio. Tlania lo convierte en voz con el motor de texto a voz instalado (Pico TTS, Flite o Festival). Pulse el ícono de la bocina para recibir en la extensión de «Llamar a» una llamada de prueba con el mensaje.</td></tr>
+<tr><td>Texto a voz</td><td>Mensaje que escuchará al contestar la llamada de recordatorio. Tlania lo convierte en voz con el motor de voz Piper de la distribución, al guardar el evento. Pulse el ícono de la bocina para recibir en la extensión de «Llamar a» una llamada de prueba con el mensaje.</td></tr>
 <tr><td>Notificar a Invitados por Correo Electrónico</td><td>Marque esta casilla y escriba en «Emails a Notificar» los correos de los invitados. Tlania les enviará un aviso del evento.</td></tr>
 </table>
 <br />

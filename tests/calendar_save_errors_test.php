@@ -53,6 +53,7 @@ if ($argc == 6 && $argv[1] == '--post') {
     define('CALENDAR_TTS_AGI', "$scratch/tlania-tts.agi");
     define('CALENDAR_PICOTTS_AGI', "$scratch/no-picotts.agi");
     define('CALENDAR_PICO2WAVE', "$scratch/no-pico2wave");
+    define('CALENDAR_PIPER', "$scratch/no-piper");
     $GLOBALS['acl_throws'] = ($subject == 'error-interno');
     $_SERVER['DOCUMENT_ROOT'] = $docroot;
     $_SERVER['PHP_AUTH_USER'] = 'qa';
@@ -265,13 +266,14 @@ check('the refused event is not stored', is_null(event_row('a-externo')));
 
 /* --------------------------------------------------------- sin motor de texto a voz */
 
-// alpha.6 no instala tlania-tts.agi (módulo tts retirado) ni pico2wave; festival no está activo
+// alpha.6 no instala tlania-tts.agi (módulo tts retirado) ni pico2wave; festival no está activo;
+// sin Piper el aviso nombra el motor de la distribución, no paquetes retirados (AG-1)
 unlink("$scratch/tlania-tts.agi");
 $r = post_event('sin-motor', TRUE);
 $fd = error_detail($r);
 check('without a speech engine the reminder is refused with a JSON error', !is_null($fd), (string)$r);
 check('the refusal says the speech engine is missing, in Spanish',
-    is_string($fd) && strpos($fd, 'La conversión de texto a voz no está disponible (instale picotts, flite o festival)') !== FALSE, (string)$fd);
+    is_string($fd) && strpos($fd, 'La conversión de texto a voz no está disponible (instale el motor de voz Piper)') !== FALSE, (string)$fd);
 check('without a speech engine the event is not stored and no call is scheduled',
     is_null(event_row('sin-motor')) && count(glob("$scratch/spool/outgoing/*.call")) == 1);
 $r = post_event('sin-motor-sin-recordatorio', FALSE);

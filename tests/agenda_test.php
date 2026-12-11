@@ -270,6 +270,8 @@ define('CALENDAR_TTS_AGI', "$scratch/tlania-tts.agi");
 file_put_contents("$scratch/picotts.agi", "");
 define('CALENDAR_PICOTTS_AGI', "$scratch/picotts.agi");
 define('CALENDAR_PICO2WAVE', "$scratch/no-pico2wave");
+/* sin Piper: estas pruebas fijan los motores anteriores (Piper en calendar_piper_reminder_test.php) */
+define('CALENDAR_PIPER', "$scratch/no-piper");
 register_shutdown_function(function () use ($scratch) {
     $it = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($scratch, FilesystemIterator::SKIP_DOTS),
@@ -549,10 +551,11 @@ section('reminder policy', function () use ($scratch) {
     check('preview: flite data runs tlania-tts.agi with the flite engine (EL10 has no festival)',
         function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'tlania-tts.agi,"hi there x",flite,'.base64_encode(CALENDAR_FLITE).',');
     $cu = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
-    check('preview: flite is tried before festival and the error message names it',
+    // AG-1: el mensaje sin motor nombra Piper, el motor de la distribución (calendar_piper_reminder_test.php)
+    check('preview: flite is tried before festival and the error message names Piper',
         strpos($cu, "calendarTtsAppData('FLITE'") !== false
         && strpos($cu, "calendarTtsAppData('FLITE'") < strpos($cu, 'isFestivalActive()) {')
-        && strpos($cu, 'install picotts, flite or festival') !== false);
+        && strpos($cu, 'install the Piper voice engine') !== false);
     $src = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     check('preview: no Variable header built from the TTS text', strpos($src, '"TTS=$tts"') === FALSE);
 });
