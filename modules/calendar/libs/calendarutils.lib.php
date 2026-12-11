@@ -51,12 +51,21 @@ defined('CALENDAR_FLITE') || define('CALENDAR_FLITE', '/usr/bin/flite');
 defined('CALENDAR_TTS_AGI') || define('CALENDAR_TTS_AGI', '/var/lib/asterisk/agi-bin/tlania-tts.agi');
 defined('CALENDAR_PICOTTS_AGI') || define('CALENDAR_PICOTTS_AGI', '/var/lib/asterisk/agi-bin/picotts.agi');
 defined('CALENDAR_PICO2WAVE') || define('CALENDAR_PICO2WAVE', '/usr/bin/pico2wave');
+/* Piper es el motor de voz de la distribución (paquetes tlania-piper y tlania-piper-voices-es-mx, los
+ * mismos que usa el módulo ttsprompts de tlaniaPBX); sox convierte su audio al formato de Asterisk. */
+defined('CALENDAR_PIPER') || define('CALENDAR_PIPER', '/usr/lib/tlania-piper/bin/piper');
+defined('CALENDAR_PIPER_VOICES') || define('CALENDAR_PIPER_VOICES', '/usr/share/tlania/piper-voices');
+defined('CALENDAR_SOX') || define('CALENDAR_SOX', '/usr/bin/sox');
+defined('CALENDAR_TTS_SOUNDS') || define('CALENDAR_TTS_SOUNDS', '/var/lib/asterisk/sounds/tlania-calendar');
+defined('CALENDAR_PIPER_TIMEOUT') || define('CALENDAR_PIPER_TIMEOUT', 60);
 
-/* Motor de texto a voz para las llamadas de la agenda: picotts.agi cuando él y pico2wave están instalados; si no,
- * flite mediante tlania-tts.agi (festival no se incluye en EL10); si no,
- * Festival cuando $festival lo permite. Devuelve 'AGI', 'FLITE', 'Festival' o NULL. */
+/* Motor de texto a voz para las llamadas de la agenda: Piper cuando él, una voz y sox están instalados;
+ * si no, picotts.agi cuando él y pico2wave están instalados; si no, flite mediante tlania-tts.agi
+ * (festival no se incluye en EL10); si no, Festival cuando $festival lo permite.
+ * Devuelve 'PIPER', 'AGI', 'FLITE', 'Festival' o NULL. */
 function calendarTtsEngine($festival = TRUE)
 {
+    if (is_executable(CALENDAR_PIPER) && is_executable(CALENDAR_SOX) && !is_null(calendarPiperVoice())) return 'PIPER';
     // picotts.agi se incluye con el módulo announcement de tlaniaPBX; sin el
     // motor pico2wave (no empaquetado para EL10) termina en silencio
     if (file_exists(CALENDAR_PICOTTS_AGI) && is_executable(CALENDAR_PICO2WAVE)) return 'AGI';
@@ -64,16 +73,91 @@ function calendarTtsEngine($festival = TRUE)
     return $festival ? 'Festival' : NULL;
 }
 
-/* TRUE cuando hay un motor de texto a voz para la llamada de recordatorio: picotts, flite con
+/* TRUE cuando hay un motor de texto a voz para la llamada de recordatorio: Piper, picotts, flite con
  * tlania-tts.agi o el servicio festival activo. */
 function calendarTtsAvailable()
 {
     return !is_null(calendarTtsEngine(FALSE)) || isFestivalActive();
 }
 
+/* Voz de Piper para el idioma de la interfaz: la primera (en orden alfabético) de CALENDAR_PIPER_VOICES
+ * cuyo nombre empieza por el idioma (es_…); si no hay, la primera. Cada voz es <voz>.onnx con su
+ * <voz>.onnx.json. Devuelve la ruta del .onnx o NULL. */
+function calendarPiperVoice()
+{
+    $models = glob(CALENDAR_PIPER_VOICES.'/*.onnx');
+    if (!is_array($models)) return NULL;
+    $voices = array();
+    foreach ($models as $model) {
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.\-]*\.onnx$/D', basename($model)) && is_file($model.'.json'))
+            $voices[] = $model;
+    }
+    if (count($voices) == 0) return NULL;
+    sort($voices);
+    $lang = function_exists('get_language') ? (string)get_language() : '';
+    foreach ($voices as $model) {
+        if ($lang !== '' && strpos(basename($model), $lang.'_') === 0) return $model;
+    }
+    return $voices[0];
+}
+
+/* Ejecuta $cmd (arreglo, sin shell) con $stdin como entrada; FALSE si no termina con código 0 dentro
+ * de CALENDAR_PIPER_TIMEOUT segundos. */
+function calendarRunCommand(array $cmd, $stdin = '')
+{
+    $pipes = NULL;
+    $proc = @proc_open($cmd, array(0 => array('pipe', 'r'), 1 => array('file', '/dev/null', 'w'),
+        2 => array('file', '/dev/null', 'w')), $pipes);
+    if (!is_resource($proc)) return FALSE;
+    fwrite($pipes[0], $stdin);
+    fclose($pipes[0]);
+    $limit = microtime(TRUE) + CALENDAR_PIPER_TIMEOUT;
+    while (($st = proc_get_status($proc)) && $st['running']) {
+        if (microtime(TRUE) > $limit) {
+            proc_terminate($proc, 9);
+            proc_close($proc);
+            return FALSE;
+        }
+        usleep(50000);
+    }
+    proc_close($proc);
+    return ($st['exitcode'] === 0);
+}
+
+/* Genera con Piper el audio del texto $tts y lo deja en CALENDAR_TTS_SOUNDS como WAV de 8 kHz, mono y
+ * 16 bits (formato que Asterisk reproduce). El nombre depende de la voz y del texto, así que el mismo
+ * recordatorio se genera una sola vez. Devuelve la ruta sin extensión, para Playback, o NULL. */
+function calendarPiperPrompt($tts)
+{
+    $voice = calendarPiperVoice();
+    if (is_null($voice)) return NULL;
+    $sound = CALENDAR_TTS_SOUNDS.'/reminder-'.substr(hash('sha256', basename($voice)."\n".$tts), 0, 16);
+    if (is_file("$sound.wav") && filesize("$sound.wav") > 0) return $sound;
+    if (!is_dir(CALENDAR_TTS_SOUNDS) && !@mkdir(CALENDAR_TTS_SOUNDS, 0775)) return NULL;
+
+    // Piper escribe el WAV a la frecuencia de la voz; sox lo convierte a 8 kHz y se renombra al final
+    $raw = "$sound.piper.wav";
+    $tmp = "$sound.tmp.wav";
+    $ok = calendarRunCommand(array(CALENDAR_PIPER, '-m', $voice, '-f', $raw), $tts."\n")
+        && is_file($raw) && filesize($raw) > 0
+        && calendarRunCommand(array(CALENDAR_SOX, '-q', $raw, '-r', '8000', '-c', '1', '-b', '16', $tmp))
+        && is_file($tmp) && filesize($tmp) > 0
+        && rename($tmp, "$sound.wav");
+    @unlink($raw);
+    @unlink($tmp);
+    return $ok ? $sound : NULL;
+}
+
+/* Texto de recordatorio sin comillas, barras invertidas, controles ni separadores de argumentos de
+ * Asterisk (comas, pipes) y con los espacios reducidos. */
+function calendarTtsText($tts)
+{
+    return trim(preg_replace('/[\s\x00-\x1F\x7F"\\\\,|]+/', ' ', (string)$tts));
+}
+
 function calendarTtsAppData($app, $tts, $lang = '')
 {
-    $tts = trim(preg_replace('/\s+/', ' ', str_replace(array(',', '|', '"', '\\'), ' ', (string)$tts)));
+    $tts = calendarTtsText($tts);
     if ($app == 'AGI') return "picotts.agi,\"$tts\",".$lang;
     // tlania-tts.agi (módulo tts de tlaniaPBX) genera y reproduce el audio;
     // su 3er argumento es el comando del motor en base64
@@ -96,10 +180,14 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     $tts = trim(str_replace(array('"', '\\'), ' ', $tts));
     if ($tts === '') return _tr('error_recording');
 
-    // Motor de texto a voz: picotts.agi cuando está instalado; si no, flite mediante
-    // tlania-tts.agi (festival no se incluye en EL10); si no, festival
+    // Motor de texto a voz: el mismo orden que calendarTtsEngine(); Piper genera el audio
+    // y la llamada lo reproduce con Playback
     $engine = calendarTtsEngine(FALSE);
-    if ($engine === 'AGI') {
+    if ($engine === 'PIPER') {
+        $app = 'Playback';
+        $data = calendarPiperPrompt(calendarTtsText($tts));
+        if (is_null($data)) return _tr('Could not generate the reminder audio with the Piper voice engine');
+    } elseif ($engine === 'AGI') {
         $app = 'AGI';
         $data = calendarTtsAppData('AGI', $tts, calendarPicoLanguage());
     } elseif ($engine === 'FLITE') {
@@ -109,7 +197,7 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
         $app = 'Festival';
         $data = calendarTtsAppData('Festival', $tts);
     } else {
-        return _tr('Text to speech is not available (install picotts, flite or festival)');
+        return _tr('Text to speech is not available (install the Piper voice engine)');
     }
 
     $astman = agendaAmiConnect();

@@ -445,7 +445,7 @@ class paloSantoCalendarEvent
         // Sin motor de texto a voz la llamada de recordatorio no tendría audio: se rechaza con
         // un mensaje en lugar de programar una llamada muda (T5-07)
         if (!calendarTtsAvailable())
-            throw new InvalidCalendarReminderException(_tr('Text to speech is not available (install picotts, flite or festival)'));
+            throw new InvalidCalendarReminderException(_tr('Text to speech is not available (install the Piper voice engine)'));
 
         $this->_reminder_callnum = "$callnum";
         $this->_reminder_tts = "$tts";
@@ -649,7 +649,14 @@ SQL_UPDATE_EVENT;
         // esto, un recordatorio sin picotts siempre usaba Festival, que EL10
         // no incluye, por lo que la llamada no tenía audio aunque flite estuviera instalado
         $engine = calendarTtsEngine();
-        if ($engine === 'AGI') {
+        if ($engine === 'PIPER') {
+            // Piper genera el audio al guardar (una vez por texto) y la llamada lo reproduce; si
+            // falla no se programa una llamada muda
+            $sound = calendarPiperPrompt(calendarTtsText($this->_reminder_tts));
+            if (is_null($sound))
+                throw new FailedEventUpdateException(_tr('Could not generate the reminder audio with the Piper voice engine'));
+            $sAplicacion = "Application: Playback\nData: $sound\n";
+        } elseif ($engine === 'AGI') {
             $sAplicacion = "Application: AGI\nData: picotts.agi,\"$tts\",$plang\n";
         } elseif ($engine === 'FLITE') {
             $sAplicacion = "Application: AGI\nData: ".calendarTtsAppData('FLITE', $tts)."\n";
