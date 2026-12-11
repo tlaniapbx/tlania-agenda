@@ -358,8 +358,10 @@ function new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB
     else $smarty->assign("check_new_contact", "checked");
 
 
-    $smarty->assign("check_isPrivate", "checked");
-
+    // Privado por omisión; tras un error de validación se conserva la opción enviada (AG-2)
+    $isPublic = (isset($_POST['address_book_status']) && $_POST['address_book_status'] == 'isPublic');
+    $smarty->assign("check_isPrivate", $isPublic ? "" : "checked");
+    $smarty->assign("check_isPublic", $isPublic ? "checked" : "");
 
     $smarty->assign("SAVE", _tr("Save"));
     $smarty->assign("CANCEL", _tr("Cancel"));
@@ -797,11 +799,9 @@ function save_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pD
             $_POST["edit"] = 'edit';
             return view_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
         }else{
-            $smarty->assign("Show", 1);
-            $smarty->assign("ShowImg",1);
-            $htmlForm = $oForm->fetchForm("$local_templates_dir/new_adress_book.tpl", _tr("Address Book"), $_POST);
-            $contenidoModulo = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".agendaCsrfInput().$htmlForm."</form>";
-            return $contenidoModulo;
+            // El mismo formulario de «Nuevo Contacto» (TYPE=external: Apellido y botones
+            // Privado/Público), con lo ya escrito; antes faltaba TYPE y se perdían esas filas (AG-2)
+            return new_adress_book($smarty, $module_name, $local_templates_dir, $pDB, $pDB_2, $arrConf, $dsn_agi_manager, $dsnAsterisk);
         }
     }else{ //NO HAY ERRORES
         $pictureUpload = isset($_FILES['picture']['name']) ? $_FILES['picture']['name'] : '';
