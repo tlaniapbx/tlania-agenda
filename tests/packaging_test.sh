@@ -39,7 +39,7 @@ for p in tlania-framework tlania-config-helpers tlaniapbx php8.4-gd php8.4-sqlit
     check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
 done
 check "tlania-framework constraint on the first .deb version (>= 5.0.0.30)" 'grep -q "tlania-framework (>= 5.0.0.30)" <<< "$dep"'
-for p in flite postfix php8.4-soap php8.4-mbstring php8.4-curl; do
+for p in tlania-piper-voices-es-mx postfix php8.4-soap php8.4-mbstring php8.4-curl; do
     check "Recommends names $p" 'tr "," "\n" <<< "$rec" | grep -qE "^ *$p( |\$)"'
 done
 check "festival and PHPMailer are not dependencies" '! { field Depends; field Recommends; } | grep -qiE "festival|phpmailer"'

@@ -237,6 +237,8 @@ class paloSantoCalendarEvent
     private $_reminder_callnum = NULL;
     private $_reminder_tts = NULL;
     private $_reminder_minutes = NULL;
+    /* Texto del recordatorio tal como está guardado en la base de datos (para borrar su audio) */
+    private $_reminder_tts_saved = NULL;
 
     private $_notify_emails = array();
 
@@ -289,6 +291,7 @@ class paloSantoCalendarEvent
         if ($dbcampos['asterisk_call'] == 'on') {
             $this->_reminder_callnum = $dbcampos['call_to'];
             $this->_reminder_tts = $dbcampos['recording'];
+            $this->_reminder_tts_saved = $dbcampos['recording'];
             $this->_reminder_minutes = (int)$dbcampos['reminderTimer'];
         }
         if ($dbcampos['notification'] == 'on') {
@@ -469,6 +472,11 @@ class paloSantoCalendarEvent
             $this->_timestamp_end = $t;
         }
 
+        /* El audio del recordatorio se genera ANTES de escribir el evento: si ningún motor puede
+         * generarlo se lanza la excepción sin haber guardado nada (AG-1). */
+        $horasLlamada = $this->_horasLlamadaRecordatorio();
+        $recordatorio = (count($horasLlamada) > 0) ? $this->_aplicacionRecordatorio() : NULL;
+
         // Elegir SQL correcto para insertar o actualizar evento
         $paramSQL = array(
             $this->_userid,
@@ -518,7 +526,22 @@ SQL_UPDATE_EVENT;
 
         // Archivos de llamada de evento
         $this->_borrarArchivosLlamadaEvento();
-        $this->_crearArchivosLlamadaEventoPeriodico();
+        if (!is_null($recordatorio)) {
+            foreach ($horasLlamada as $i => $timestampLlamada)
+                $this->_crearArchivoLlamadaEvento($i, _tr('Calendar Event'), 2, $timestampLlamada, $recordatorio[0]);
+        }
+
+        /* Con el evento ya escrito, y bajo el candado de la carpeta de audios, se comprueba que su
+         * audio sigue ahí (un borrado simultáneo de otro evento con el mismo texto pudo quitarlo
+         * antes de que esta fila existiera) y se borra el audio del texto anterior si nadie lo usa. */
+        if (!is_null($recordatorio) && !is_null($recordatorio[1])) {
+            $lock = calendarTtsLock();
+            calendarPiperPrompt(calendarTtsText($this->_reminder_tts));
+            calendarTtsUnlock($lock);
+        }
+        $anterior = $this->_reminder_tts_saved;
+        $this->_reminder_tts_saved = $this->_reminder_tts;
+        $this->_purgarAudioRecordatorio($anterior);
 
         // Enviar correo de notificación CREATE/UPDATE
         $this->_enviarCorreosNotificacionEvento($sMailEvento);
@@ -547,6 +570,11 @@ SQL_UPDATE_EVENT;
             throw new FailedEventUpdateException($this->_DB->errMsg);
         }
         $this->_id = NULL;
+
+        // Audio del recordatorio que ya ningún evento usa
+        $anterior = $this->_reminder_tts_saved;
+        $this->_reminder_tts_saved = NULL;
+        $this->_purgarAudioRecordatorio($anterior);
     }
 
     // Procedimiento para borrar todos los archivos de llamada pendientes
@@ -557,24 +585,73 @@ SQL_UPDATE_EVENT;
         if (is_array($files)) array_map('unlink', $files);
     }
 
-    // Procedimiento para crear los archivos de llamada con la periodicidad requerida
-    // TODO: extraer el bucle de periodicidad como un método público
-    private function _crearArchivosLlamadaEventoPeriodico()
+    // Horas (timestamp UNIX, por índice de periodo) de las llamadas de recordatorio futuras
+    private function _horasLlamadaRecordatorio()
     {
-        if (is_null($this->_reminder_callnum)) return;
+        $horas = array();
+        if (is_null($this->_reminder_callnum)) return $horas;
         // Almacenado antes de que existiera la política de destinos: nunca volver a llamarlo
         if (!is_null($this->reminderValidator)
-            && !call_user_func($this->reminderValidator, $this->_reminder_callnum)) return;
+            && !call_user_func($this->reminderValidator, $this->_reminder_callnum)) return $horas;
 
         $horasNotificacion = $this->generarIntervalosEventoPeriodico();
         $timestampHoy = time();
         foreach ($horasNotificacion as $i => $t) {
             $timestampLlamada = $t[0] - 60 * $this->_reminder_minutes;
-            if ($timestampLlamada > $timestampHoy) {
-                $this->_crearArchivoLlamadaEvento($i, _tr('Calendar Event'), 2,
-                    $timestampLlamada);
+            if ($timestampLlamada > $timestampHoy) $horas[$i] = $timestampLlamada;
+        }
+        return $horas;
+    }
+
+    /* Aplicación del archivo de llamada del recordatorio, con la misma elección de motor que la
+     * llamada de prueba (calendarTtsEngine()). Piper genera el audio (una vez por texto) y la llamada
+     * lo reproduce; si Piper falla se usa otro motor disponible, y si no hay ninguno se lanza
+     * FailedEventUpdateException en lugar de programar una llamada muda.
+     * Devuelve array(líneas de la aplicación, audio de Piper sin extensión o NULL). */
+    private function _aplicacionRecordatorio()
+    {
+        $plang = calendarPicoLanguage();
+        // Argumento de texto a voz: sin comillas, barras invertidas, saltos de línea ni
+        // separadores de argumentos de la aplicación (comas, pipes)
+        $tts = trim(preg_replace('/[\x00-\x1F\x7F"\\\\,|]+/', ' ', (string)$this->_reminder_tts));
+
+        $engine = calendarTtsEngine();
+        if ($engine === 'PIPER') {
+            $sound = calendarPiperPrompt(calendarTtsText($this->_reminder_tts));
+            if (!is_null($sound)) return array("Application: Playback\nData: $sound\n", $sound);
+            $engine = calendarTtsEngine(FALSE, FALSE);
+            if (is_null($engine) && isFestivalActive()) $engine = 'Festival';
+            if (is_null($engine))
+                throw new FailedEventUpdateException(_tr('Could not generate the reminder audio with the Piper voice engine'));
+        }
+        if ($engine === 'AGI')
+            return array("Application: AGI\nData: picotts.agi,\"$tts\",$plang\n", NULL);
+        if ($engine === 'FLITE')
+            return array("Application: AGI\nData: ".calendarTtsAppData('FLITE', $tts)."\n", NULL);
+        return array("Application: Festival\nData: $tts\nSet: TTS=$tts\n", NULL);
+    }
+
+    /* Borra el audio de Piper del texto $tts cuando ya ningún evento lo usa (el nombre depende solo de
+     * la voz y del texto, así que varios eventos pueden compartirlo). Se hace bajo el candado de la
+     * carpeta de audios; de paso borra los audios viejos de llamadas de prueba. */
+    private function _purgarAudioRecordatorio($tts)
+    {
+        if (!function_exists('calendarPiperSound') || is_null($tts) || $tts === '') return;
+        $sound = calendarPiperSound(calendarTtsText($tts));
+        if (is_null($sound) || !is_file("$sound.wav")) return;
+        $lock = calendarTtsLock();
+        $enUso = FALSE;
+        $recordset = $this->_DB->fetchTable("SELECT recording FROM events WHERE asterisk_call = 'on'", TRUE);
+        if (!is_array($recordset)) {
+            $enUso = TRUE;      // ante un error de lectura, se conserva el audio
+        } else {
+            foreach ($recordset as $tupla) {
+                if (calendarPiperSound(calendarTtsText($tupla['recording'])) === $sound) { $enUso = TRUE; break; }
             }
         }
+        if (!$enUso) @unlink("$sound.wav");
+        calendarPurgePreviewSounds();
+        calendarTtsUnlock($lock);
     }
 
     /**
@@ -624,45 +701,13 @@ SQL_UPDATE_EVENT;
      * @param   integer    $sCallerID              Texto para CallerID
      * @param   integer    $iRetries               Máximo número de reintentos
      * @param   date       $iCallTimestamp         Timestamp UNIX de llamada
+     * @param   string     $sAplicacion            Líneas Application/Data del recordatorio
      */
-    private function _crearArchivoLlamadaEvento($idx, $sCallerID, $iRetries, $iCallTimestamp)
+    private function _crearArchivoLlamadaEvento($idx, $sCallerID, $iRetries, $iCallTimestamp, $sAplicacion)
     {
-
-        $lang = get_language();
-
-        $picolang=array();
-        $picolang['en']='en-EN';
-        $picolang['es']='es-ES';
-        $picolang['fr']='fr-FR';
-        $picolang['it']='it-IT';
-        $picolang['de']='de-DE';
-
-        $plang = isset($picolang[$lang])?$picolang[$lang]:'en-EN';
-
-        // Argumento de texto a voz: sin comillas, barras invertidas, saltos de línea ni
-        // separadores de argumentos de la aplicación (comas, pipes)
-        $tts = trim(preg_replace('/[\x00-\x1F\x7F"\\\\,|]+/', ' ', (string)$this->_reminder_tts));
         $callnum = $this->_reminder_callnum;
         $sCallerID = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $sCallerID);
 
-        // misma elección de motor que la vista previa de TTS (calendarTtsEngine()); antes de
-        // esto, un recordatorio sin picotts siempre usaba Festival, que EL10
-        // no incluye, por lo que la llamada no tenía audio aunque flite estuviera instalado
-        $engine = calendarTtsEngine();
-        if ($engine === 'PIPER') {
-            // Piper genera el audio al guardar (una vez por texto) y la llamada lo reproduce; si
-            // falla no se programa una llamada muda
-            $sound = calendarPiperPrompt(calendarTtsText($this->_reminder_tts));
-            if (is_null($sound))
-                throw new FailedEventUpdateException(_tr('Could not generate the reminder audio with the Piper voice engine'));
-            $sAplicacion = "Application: Playback\nData: $sound\n";
-        } elseif ($engine === 'AGI') {
-            $sAplicacion = "Application: AGI\nData: picotts.agi,\"$tts\",$plang\n";
-        } elseif ($engine === 'FLITE') {
-            $sAplicacion = "Application: AGI\nData: ".calendarTtsAppData('FLITE', $tts)."\n";
-        } else {
-            $sAplicacion = "Application: Festival\nData: $tts\nSet: TTS=$tts\n";
-        }
         $sContenido = "Channel: Local/$callnum@from-internal\n".
             "CallerID: $sCallerID\n".
             "MaxRetries: ".(int)$iRetries."\n".
