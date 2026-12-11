@@ -442,6 +442,11 @@ class paloSantoCalendarEvent
         if ($minutes <= 0)
             throw new InvalidCalendarReminderException(_tr('Invalid interval for remainder timer'));
 
+        // Sin motor de texto a voz la llamada de recordatorio no tendría audio: se rechaza con
+        // un mensaje en lugar de programar una llamada muda (T5-07)
+        if (!calendarTtsAvailable())
+            throw new InvalidCalendarReminderException(_tr('Text to speech is not available (install picotts, flite or festival)'));
+
         $this->_reminder_callnum = "$callnum";
         $this->_reminder_tts = "$tts";
         $this->_reminder_minutes = $minutes;

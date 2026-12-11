@@ -80,5 +80,37 @@ check(preg_match('/fullCalendar\(\$\.extend\(\{/', $js) && strpos($js, "typeof a
 check(strpos($js, "monthNamesShort: fc.monthNamesShort") !== false && strpos($js, 'dayNamesMin: fc.dayNamesMin') !== false,
     'el calendario pequeño de la izquierda también recibe meses y días traducidos');
 
+// QA-023: el diálogo «Crear Nuevo Evento» y el calendario pequeño dejaban textos de jQuery UI en inglés
+// (botón de cerrar «Close», flechas «Prev»/«Next»)
+if (is_file($lib)) {
+    $l = calendar_fullcalendar_lang();
+    check(($l['closeText'] ?? '') === 'Cerrar', 'el botón de cerrar del diálogo dice «Cerrar»');
+    check(($l['prevText'] ?? '') === 'Anterior' && ($l['nextText'] ?? '') === 'Siguiente',
+        'las flechas del calendario pequeño dicen «Anterior» y «Siguiente»');
+}
+check(strpos($js, 'prevText: fc.prevText') !== false && strpos($js, 'nextText: fc.nextText') !== false,
+    'el calendario pequeño recibe las flechas traducidas');
+check(preg_match('/\$\(\'#calendar_eventdialog\'\)\.dialog\(\{\s*autoOpen: false,[^}]*closeText: fc\.closeText/s', $js) === 1,
+    'el diálogo de eventos recibe el texto de cerrar traducido');
+// A-08 (recorrido de alpha.6): la fila de eventos de todo el día de las vistas Semana y Día decía «all-day»
+if (is_file($lib)) {
+    $l = calendar_fullcalendar_lang();
+    check(($l['allDayText'] ?? '') === 'todo el día', 'la fila de todo el día dice «todo el día» en español');
+}
+$en = array();
+$arrLangModule = array();
+include "$repo/modules/calendar/lang/en.lang";
+$en = $arrLangModule;
+check(($en['all-day'] ?? '') === 'all-day', 'en inglés la fila de todo el día sigue diciendo «all-day»');
+
+// en inglés los textos siguen siendo los de jQuery UI
+$GLOBALS['ES'] = array();
+if (is_file($lib)) {
+    $l = calendar_fullcalendar_lang();
+    check(($l['closeText'] ?? '') === 'Close' && ($l['prevText'] ?? '') === 'Prev' && ($l['nextText'] ?? '') === 'Next',
+        'sin traducción quedan «Close», «Prev» y «Next», como antes');
+    check(($l['allDayText'] ?? '') === 'all-day', 'sin traducción la fila de todo el día dice «all-day», como antes');
+}
+
 echo $fails === 0 ? "RESULT: all passed\n" : "RESULT: $fails failed\n";
 exit($fails === 0 ? 0 : 1);

@@ -1,4 +1,18 @@
 <?php
+/*
+ * Tlania PBX
+ * Open Source IP Telephony and Unified Communications
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: accent in "Contacto en la compañía".
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
+ * SPDX-FileCopyrightText: The Initial Developer of the Original Code is PaloSanto Solutions
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
@@ -51,7 +65,7 @@ $arrLangModule=array(
 "Show" => "Mostrar",
 "Email" => "Correo electrónico",
 "File" => "Archivo",
-"Possible file upload attack. Filename" => "Possible file upload attack. Filename",
+"Possible file upload attack. Filename" => "Posible ataque mediante la carga de archivos. Nombre del archivo",
 "Please read the lines in the footer" => "Por favor lea las líneas en el pie de página",
 "Verify the header" => "Verificar la cabecera",
 "At minimum there must be the columns" => "Como mínimo deben estar las columnas",
@@ -86,7 +100,7 @@ $arrLangModule=array(
 "Province" => "Provincia",
 "City" => "Ciudad",
 "Contact person's current position" => "Cargo del contacto",
-"Contact person in your Company" => "Contacto en la compañia",    
+"Contact person in your Company" => "Contacto en la compañía",    
 "Department" => "Departamento",
 "Address IM (XMPP, Openfire)" => "Dirección IM (XMPP, Openfire)",
 "Manager" => "Responsable",

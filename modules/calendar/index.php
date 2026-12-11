@@ -223,6 +223,16 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
             'MSG_ERROR_INVALID_EMAIL'=> _tr('email_no_valid'),
             'MSG_ERROR_NO_EMAILS'   =>  _tr('error_notification_emails'),
             'MSG_CONFIRM_DELETE_EVENT' => _tr('confirm_delete_event'),
+            'MSG_FAILED_CREATE_EVENT'   => _tr('Failed to create new event'),
+            'MSG_FAILED_UPDATE_START'   => _tr('Failed to update event start'),
+            'MSG_FAILED_UPDATE_DURATION'=> _tr('Failed to update event duration'),
+            'MSG_FAILED_UPDATE_EVENT'   => _tr('Failed to update event'),
+            'MSG_FAILED_REMOVE_EVENT'   => _tr('Failed to remove event'),
+            'MSG_FAILED_FETCH_EVENT'    => _tr('Failed to fetch event'),
+            'MSG_SERVER_ERROR'          => _tr('The server returned an unexpected response (HTTP %s)'),
+            'MSG_SERVER_UNREACHABLE'    => _tr('The server could not be reached'),
+            'MSG_ERROR_DATE_FORMAT'     => _tr('Invalid date, expected yyyy-mm-dd hh:mm'),
+            'MSG_UNEXPECTED_ERROR'      => _tr('Unexpected error in the page'),
             'FULLCALENDAR'          =>  calendar_fullcalendar_lang(),
         ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
     ));
@@ -341,13 +351,14 @@ function handleJSON_phone_numbers($smarty, $module_name, $local_templates_dir)
 
     $oGrid = new paloSantoGrid($smarty);
     $oGrid->pagingShow(true); // mostrar la sección de paginación.
+    $filterLabels = agendaFilterLabels($directory_type, $field, $arrComboElements, $namePattern);
     $oGrid->addFilterControl(
-        _tr("Filter applied ")._tr("Phone Directory")." =  $directory_type ",
+        $filterLabels[0],
         $arrFilter,
         array("select_directory_type" => "internal"),
         true);
     $oGrid->addFilterControl(
-        _tr("Filter applied ").$field." = ".htmlspecialchars((string)$namePattern, ENT_QUOTES, 'UTF-8'),
+        $filterLabels[1],
         $arrFilter,
         array("field" => "name","pattern" => ""));
 

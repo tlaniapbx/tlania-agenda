@@ -1,3 +1,29 @@
+/* Mensaje traducido de arrLang_main (la ventana de contactos carga este script sin él) */
+function calendarMessage(key)
+{
+    return (typeof arrLang_main != 'undefined' && arrLang_main[key]) || key;
+}
+
+/* Texto para el aviso de una petición REST fallida: el detalle del servidor cuando la respuesta
+ * es un error JSON; si no lo es (error interno de PHP, página de error, respuesta vacía) o no
+ * hubo respuesta, el código HTTP. Nunca lanza: antes, JSON.parse() fallaba con esas respuestas
+ * y el diálogo se quedaba abierto sin ningún aviso (T5-07). */
+function calendarAjaxErrorText(prefix, jqXHR)
+{
+    var detail = '';
+    try {
+        var r = JSON.parse(jqXHR.responseText);
+        if (r && typeof r.error == 'string') detail = r.error;
+        else if (r && r.error) detail = r.error.fd || r.error.fm || '';
+    } catch (e) {}
+    if (detail == '') {
+        detail = (jqXHR && jqXHR.status)
+            ? calendarMessage('MSG_SERVER_ERROR').replace('%s', jqXHR.status)
+            : calendarMessage('MSG_SERVER_UNREACHABLE');
+    }
+    return prefix + ': ' + detail;
+}
+
 // Definir la función String.trim() en caso necesario
 if (!String.prototype.trim) {
 	String.prototype.trim = function() { return this.replace(/^\s+|\s+$/g, ''); }
@@ -84,6 +110,8 @@ $(document).ready(function() {
         dayNames: fc.dayNames,
         dayNamesShort: fc.dayNamesShort,
         dayNamesMin: fc.dayNamesMin,
+        prevText: fc.prevText,
+        nextText: fc.nextText,
         firstDay: 1,
         changeYear: true,
         changeMonth: true,
@@ -108,18 +136,20 @@ $(document).ready(function() {
             buttons: [
                 {
                     text: arrLang_main['LBL_SAVE'],
+                    'class': 'calendar-dialog-save',
                     click: function() {
                         var self = this;
-                        var d = saveEventDialog('/rest.php/' + getCurrentTlaniaModule() + '/CalendarEvent');
+                        var d = null;
+                        // un error de la página no debe dejar el diálogo abierto sin aviso (T5-07)
+                        try { d = saveEventDialog('/rest.php/' + getCurrentTlaniaModule() + '/CalendarEvent'); }
+                        catch (e) { alert(calendarMessage('MSG_FAILED_CREATE_EVENT') + ': ' + calendarMessage('MSG_UNEXPECTED_ERROR') + ' (' + e.message + ')'); }
                         if (d != null) {
                             d.done(function() {
                                 $(self).dialog('close');
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // TODO: i18n
-                                result = JSON.parse(result.responseText);
-                                alert('Failed to create new event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarAjaxErrorText(calendarMessage('MSG_FAILED_CREATE_EVENT'), result));
                             });
                         }
                     }
@@ -165,9 +195,7 @@ $(document).ready(function() {
                 //console.debug(response);
             }).fail(function(result) {
                 revertFunc();
-                // TODO: i18n
-                result = JSON.parse(result.responseText);
-                alert('Failed to update event start: ' + result.error.fm + ' - ' + result.error.fd);
+                alert(calendarAjaxErrorText(calendarMessage('MSG_FAILED_UPDATE_START'), result));
             });
         },
         eventResize: function( event, dayDelta, minuteDelta, revertFunc,
@@ -181,8 +209,7 @@ $(document).ready(function() {
                 //console.debug(response);
             }).fail(function(result) {
                 revertFunc();
-                result = JSON.parse(result.responseText);
-                alert('Failed to update event duration: ' + result.error.fm + ' - ' + result.error.fd);
+                alert(calendarAjaxErrorText(calendarMessage('MSG_FAILED_UPDATE_DURATION'), result));
             });
         },
         eventClick: function(event, jsEvent, view) {
@@ -201,7 +228,10 @@ $(document).ready(function() {
         autoOpen: false,
         width: 450,
         height: 500,
-        modal: true
+        modal: true,
+        closeText: fc.closeText,
+        // jQuery UI coloca el diálogo fuera del contenido del módulo: la clase le aplica los colores del tema (A-09)
+        classes: { 'ui-dialog': 'calendar-event-dialog' }
     });
     // jQuery UI 1.12+: el aspecto de botón de alternancia para casillas es checkboxradio
     $('#CheckBoxRemi').checkboxradio({icon: false});
@@ -347,18 +377,20 @@ function openEventDialog(url)
             buttons: [
                 {
                     text: arrLang_main['LBL_SAVE'],
+                    'class': 'calendar-dialog-save',
                     click: function() {
                         var self = this;
-                        var d = saveEventDialog(url);
+                        var d = null;
+                        // un error de la página no debe dejar el diálogo abierto sin aviso (T5-07)
+                        try { d = saveEventDialog(url); }
+                        catch (e) { alert(calendarMessage('MSG_FAILED_UPDATE_EVENT') + ': ' + calendarMessage('MSG_UNEXPECTED_ERROR') + ' (' + e.message + ')'); }
                         if (d != null) {
                             d.done(function() {
                                 $(self).dialog('close');
                                 $('#calendar_main').fullCalendar('refetchEvents');
                             })
                             .fail(function(result) {
-                                // TODO: i18n
-                                result = JSON.parse(result.responseText);
-                                alert('Failed to update event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarAjaxErrorText(calendarMessage('MSG_FAILED_UPDATE_EVENT'), result));
                             });
                         }
                     }
@@ -378,9 +410,7 @@ function openEventDialog(url)
                                 }
                             })
                             .fail(function(result) {
-                                // TODO: i18n
-                                result = JSON.parse(result.responseText);
-                                alert('Failed to remove event: ' + result.error.fm + ' - ' + result.error.fd);
+                                alert(calendarAjaxErrorText(calendarMessage('MSG_FAILED_REMOVE_EVENT'), result));
                             });
                         }
                     }
@@ -392,9 +422,7 @@ function openEventDialog(url)
             ]
         }).dialog('open');
     }).fail(function (result) {
-        // TODO: i18n
-        result = JSON.parse(result.responseText);
-        alert('Failed to fetch event: ' + result.error);
+        alert(calendarAjaxErrorText(calendarMessage('MSG_FAILED_FETCH_EVENT'), result));
     });
 }
 
@@ -531,6 +559,10 @@ function saveEventDialog(url)
         alert(arrLang_main['MSG_ERROR_EVENTNAME']);
         return null;
     }
+    if (postvars.startdate == null || postvars.enddate == null) {
+        alert(calendarMessage('MSG_ERROR_DATE_FORMAT'));
+        return null;
+    }
     if (postvars.startdate > postvars.enddate) {
         alert(arrLang_main['MSG_ERROR_DATE']);
         return null;
@@ -565,12 +597,14 @@ function rgb2hex(rgb)
 {
     if (rgb.indexOf('#') == 0) return rgb;
     var m = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(rgb);
+    if (m == null) return '';      // color ilegible (p. ej. transparente): el servidor conserva el suyo
     return '#' + ('000000' + ((parseInt(m[1]) * 256 + parseInt(m[2])) * 256 + parseInt(m[3])).toString(16)).substr(-6);
 }
 
 function datehhmm(s)
 {
     var m = /^(\d+)-(\d+)-(\d+) (\d+):(\d+)$/.exec(s);
+    if (m == null) return null;    // fecha ilegible: saveEventDialog() avisa
     return new Date(m[1], parseInt(m[2]) - 1, m[3], m[4], m[5]).toISOString();
 }
 

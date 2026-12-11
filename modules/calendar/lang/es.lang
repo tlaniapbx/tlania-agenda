@@ -1,4 +1,18 @@
 <?php
+/*
+ * Tlania PBX
+ * Open Source IP Telephony and Unified Communications
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: Spanish text for the all-day row of the week and day views.
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
+ * SPDX-FileCopyrightText: The Initial Developer of the Original Code is PaloSanto Solutions
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
   /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
@@ -188,5 +202,21 @@ $arrLangModule=array(
 "Invalid interval for remainder timer" => "Intervalo no válido para el temporizador del recordatorio",
 "Calendar Event" => "Evento de calendario",
 "Unable to create callfile for event in calendar" => "No se pudo crear el archivo de llamada (callfile) para el evento del calendario",
+"Prev" => "Anterior",
+"Next" => "Siguiente",
+"Close" => "Cerrar",
+"all-day" => "todo el día",
+"Failed to create new event" => "No se pudo crear el evento",
+"Failed to update event start" => "No se pudo actualizar el inicio del evento",
+"Failed to update event duration" => "No se pudo actualizar la duración del evento",
+"Failed to update event" => "No se pudo actualizar el evento",
+"Failed to remove event" => "No se pudo eliminar el evento",
+"Failed to fetch event" => "No se pudo obtener el evento",
+"Unable to set reminder" => "No se pudo programar el recordatorio",
+"Internal server error while saving the event" => "Error interno del servidor al guardar el evento",
+"The server returned an unexpected response (HTTP %s)" => "El servidor devolvió una respuesta inesperada (HTTP %s)",
+"The server could not be reached" => "No se pudo contactar al servidor",
+"Invalid date, expected yyyy-mm-dd hh:mm" => "Fecha no válida; use el formato aaaa-mm-dd hh:mm",
+"Unexpected error in the page" => "Error inesperado en la página",
 );
 ?>

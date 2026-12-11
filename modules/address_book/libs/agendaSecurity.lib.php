@@ -161,4 +161,21 @@ function agendaCsvLine(array $fields)
 {
     return implode(',', array_map('agendaCsvField', $fields))."\r\n";
 }
+
+/*
+ * Etiquetas de los dos filtros aplicados de la lista de contactos (libreta y selector del
+ * calendario): el directorio y el campo se muestran con su texto traducido, no con el valor
+ * interno (internal/external, telefono). $comboElements son las opciones del campo ya traducidas.
+ */
+function agendaFilterLabels($directoryType, $field, $comboElements, $pattern)
+{
+    $directory = ($directoryType == 'external') ? _tr('External') : _tr('Internal');
+    // el campo llega de la petición: si no es una opción conocida se muestra escapado
+    $fieldLabel = ($field !== NULL && isset($comboElements[$field]))
+        ? $comboElements[$field] : htmlspecialchars((string)$field, ENT_QUOTES, 'UTF-8');
+    return array(
+        _tr('Filter applied ')._tr('Phone Directory').' = '.$directory,
+        _tr('Filter applied ').$fieldLabel.' = '.htmlspecialchars((string)$pattern, ENT_QUOTES, 'UTF-8'),
+    );
+}
 ?>
