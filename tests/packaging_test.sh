@@ -92,6 +92,26 @@ fake() { # <con imagen: 0|1> -> imprime "kept" o "gone"
 }
 check "postrm purge: empty picture directory removed, purge request written" '[ "$(fake 0)" = gone ]'
 check "postrm purge: picture directory with a picture kept" '[ "$(fake 1)" = kept ]'
+# Audios de los recordatorios del calendario (Piper, CALENDAR_TTS_SOUNDS): se generan en tiempo de ejecución y
+# se pueden reconstruir; la purga los elimina con su carpeta, la remoción y la actualización los conservan.
+fakesounds() { # <acción de postrm> [link] -> imprime "kept", "gone" o "error"
+    local r=$T/sounds-$1-${2:-dir} s
+    s=$r/var/lib/asterisk/sounds/tlania-calendar
+    mkdir -p "$r/var/lib/asterisk/sounds" "$r/var/lib/tlania/modules" "$r/elsewhere"
+    : > "$r/elsewhere/keep.wav"
+    if [ "${2:-}" = link ]; then ln -s "$r/elsewhere" "$s"; else mkdir "$s" && : > "$s/reminder-0123456789abcdef.wav" && : > "$s/.lock"; fi
+    sed -e "s|/var/lib/asterisk/sounds/tlania-calendar|$s|g" \
+        -e "s|/var/www/address_book_images|$r/var/www/address_book_images|g" \
+        -e "s|/var/lib/tlania/modules|$r/var/lib/tlania/modules|g" \
+        -e 's|command -v dpkg-trigger|false|' "$T/ctl/postrm" > "$r/postrm"
+    sh "$r/postrm" "$1" 2>/dev/null || { echo error; return; }
+    [ -f "$r/elsewhere/keep.wav" ] || { echo error; return; }
+    if [ -e "$s" ] || [ -L "$s" ]; then echo kept; else echo gone; fi
+}
+check "postrm purge: calendar reminder audio directory removed" '[ "$(fakesounds purge)" = gone ]'
+check "postrm remove and upgrade: calendar reminder audio directory kept" \
+    '[ "$(fakesounds remove)" = kept ] && [ "$(fakesounds upgrade)" = kept ]'
+check "postrm purge: a link at the audio directory is not followed" '[ "$(fakesounds purge link)" = kept ]'
 
 # --- menu.xml ---
 check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'

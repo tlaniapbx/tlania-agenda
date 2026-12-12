@@ -2,8 +2,9 @@
 # postrm de tlania-agenda. Al remover (remove) y al actualizar (upgrade) se conservan todas las bases de datos e imágenes
 # (el procesamiento de módulos del framework retira los menús al remover). Al purgar (purge) se solicita al procesamiento de módulos del framework eliminar
 # las bases de datos del módulo (db.info: address_book.db, calendar.db) y su registro, y se elimina el
-# directorio de imágenes solo cuando está vacío: las imágenes de contactos cargadas son datos del usuario. No se
-# asume que haya nada más instalado aquí: solo se usan rutas literales.
+# directorio de imágenes solo cuando está vacío: las imágenes de contactos cargadas son datos del usuario. También
+# se elimina la carpeta de audios de los recordatorios del calendario (los genera Piper al guardar un evento y se
+# reconstruyen). No se asume que haya nada más instalado aquí: solo se usan rutas literales.
 set -e
 
 case "$1" in
@@ -13,6 +14,10 @@ case "$1" in
             if ! rmdir /var/www/address_book_images 2>/dev/null; then
                 echo "tlania-agenda: contact pictures kept in /var/www/address_book_images" >&2
             fi
+        fi
+        # audios de los recordatorios (CALENDAR_TTS_SOUNDS); un enlace en esa ruta no se sigue
+        if [ -d /var/lib/asterisk/sounds/tlania-calendar ] && [ ! -L /var/lib/asterisk/sounds/tlania-calendar ]; then
+            rm -rf /var/lib/asterisk/sounds/tlania-calendar
         fi
         # solicitud de purga para el procesamiento de módulos de tlania-framework (los datos se eliminan solo al purgar)
         if [ -d /var/lib/tlania/modules ]; then
