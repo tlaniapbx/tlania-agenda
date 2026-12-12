@@ -72,14 +72,6 @@ function _moduleContent(&$smarty, $module_name)
 
 function handleHTML_mainReport($smarty, $module_name, $local_templates_dir)
 {
-    // Verificar si esta levantado el festival
-    /*
-    if (!isFestivalActive()) {
-        $smarty->assign('mb_title', _tr('Message'));
-        $smarty->assign('mb_message', _tr('Festival is not up'));
-    }
-    */
-
     $oForm = new paloForm($smarty, array(
         "event"   => array(
             'LABEL'                  => _tr('Name'),

@@ -160,6 +160,5 @@ $arrLangModule=array(
 "Text to Speech" => "تبديل متن به گفتار",
 "Search in Address Book" => "جستجو در دفترچه تلفن",
 "Listen" => "شنيدن",
-"Festival is not up" => "فستيوال فعال نيست",
 );
 ?>

@@ -153,7 +153,6 @@ $arrLangModule=array(
 "Text to Speech" => "Text to Speech",
 "Search in Address Book" => "Поиск в Адресной Книге",
 "Listen" => "Listen",
-"Festival is not up" => "Сервис Festival (text-to-speech) не запущен. Для его активации пожалуйста перейдите в меню <a href='?menu=festival'>PBX->Инструменты->Festival</a>",
 "Click here to listen" => "Нажмите чтобы прослушать",
 "Deleting" => "Удаление",
 "Sending Request" => "Sending Request",

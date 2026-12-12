@@ -157,7 +157,6 @@ $arrLangModule=array(
 "Text to Speech" => "Synthèse vocale",
 "Search in Address Book" => "Chercher dans le carnet d'adresse",
 "Listen" => "Ecouter",
-"Festival is not up" => "Festival n'est pas en fonctionnement",
 "Click here to listen" => "Cliquez ici pour écouter",
 "Deleting" => "Suppression en cours",
 "Sending Request" => "Envoi de la requête en cours",

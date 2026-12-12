@@ -62,26 +62,26 @@ defined('CALENDAR_TTS_TIMEOUT') || define('CALENDAR_TTS_TIMEOUT', 30);
 /* Antigüedad, en segundos, a partir de la cual se borra el audio de una llamada de prueba */
 defined('CALENDAR_TTS_PREVIEW_TTL') || define('CALENDAR_TTS_PREVIEW_TTL', 600);
 
-/* Motor de texto a voz para las llamadas de la agenda: Piper cuando él, una voz y sox están instalados;
- * si no, picotts.agi cuando él y pico2wave están instalados; si no, flite mediante tlania-tts.agi
- * (festival no se incluye en EL10); si no, Festival cuando $festival lo permite.
+/* Motor de texto a voz para las llamadas de la agenda: Piper cuando él, una voz y sox están instalados.
+ * Respaldo, solo si Piper falta o falla: picotts.agi cuando él y pico2wave están instalados; si no,
+ * flite mediante tlania-tts.agi. La distribución no instala Festival: ya no se usa.
  * Con $piper = FALSE se omite Piper (respaldo cuando Piper falló al generar el audio).
- * Devuelve 'PIPER', 'AGI', 'FLITE', 'Festival' o NULL. */
-function calendarTtsEngine($festival = TRUE, $piper = TRUE)
+ * Devuelve 'PIPER', 'AGI', 'FLITE' o NULL. */
+function calendarTtsEngine($piper = TRUE)
 {
     if ($piper && is_executable(CALENDAR_PIPER) && is_executable(CALENDAR_SOX) && !is_null(calendarPiperVoice())) return 'PIPER';
     // picotts.agi se incluye con el módulo announcement de tlaniaPBX; sin el
     // motor pico2wave (no empaquetado para EL10) termina en silencio
     if (file_exists(CALENDAR_PICOTTS_AGI) && is_executable(CALENDAR_PICO2WAVE)) return 'AGI';
     if (is_executable(CALENDAR_FLITE) && file_exists(CALENDAR_TTS_AGI)) return 'FLITE';
-    return $festival ? 'Festival' : NULL;
+    return NULL;
 }
 
-/* TRUE cuando hay un motor de texto a voz para la llamada de recordatorio: Piper, picotts, flite con
- * tlania-tts.agi o el servicio festival activo. */
+/* TRUE cuando hay un motor de texto a voz para la llamada de recordatorio: Piper, picotts o flite con
+ * tlania-tts.agi. */
 function calendarTtsAvailable()
 {
-    return !is_null(calendarTtsEngine(FALSE)) || isFestivalActive();
+    return !is_null(calendarTtsEngine());
 }
 
 /* Voz de Piper para el idioma de la interfaz: la primera (en orden alfabético) de CALENDAR_PIPER_VOICES
@@ -255,7 +255,7 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     // y la llamada lo reproduce con Playback
     // El audio de prueba es temporal: se borra pasado CALENDAR_TTS_PREVIEW_TTL. Si Piper falla se
     // usa otro motor disponible
-    $engine = calendarTtsEngine(FALSE);
+    $engine = calendarTtsEngine();
     $piperFailed = FALSE;
     if ($engine === 'PIPER') {
         calendarPurgePreviewSounds();
@@ -263,7 +263,7 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
         $data = calendarPiperPrompt(calendarTtsText($tts), 'preview');
         if (is_null($data)) {
             $piperFailed = TRUE;
-            $engine = calendarTtsEngine(FALSE, FALSE);
+            $engine = calendarTtsEngine(FALSE);
         }
     }
     if ($engine === 'PIPER') {
@@ -274,9 +274,6 @@ function previewTTS($call_to, $tts, $pDBAsterisk)
     } elseif ($engine === 'FLITE') {
         $app = 'AGI';
         $data = calendarTtsAppData('FLITE', $tts);
-    } elseif (isFestivalActive()) {
-        $app = 'Festival';
-        $data = calendarTtsAppData('Festival', $tts);
     } elseif ($piperFailed) {
         return _tr('Could not generate the reminder audio with the Piper voice engine');
     } else {
@@ -352,16 +349,5 @@ SQL_BUSCAR;
     }
 
     return $response;
-}
-
-/* TRUE cuando el servidor festival (festival.service de tlania-pbx) está en ejecución. */
-function isFestivalActive()
-{
-    $pipes = NULL;
-    $proc = @proc_open(array('/usr/bin/systemctl', 'is-active', '--quiet', 'festival.service'),
-        array(0 => array('file', '/dev/null', 'r'), 1 => array('file', '/dev/null', 'w'),
-              2 => array('file', '/dev/null', 'w')), $pipes);
-    if (!is_resource($proc)) return FALSE;
-    return (proc_close($proc) == 0);
 }
 ?>

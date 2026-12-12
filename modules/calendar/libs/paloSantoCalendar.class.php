@@ -422,7 +422,7 @@ class paloSantoCalendarEvent
      * momento de guardar el estado del evento.
      *
      * @param   string  $callnum    Número que se debe marcar para notificar
-     * @param   string  $tts        Texto a usar para Text2Speech con Festival
+     * @param   string  $tts        Texto que lee el motor de texto a voz (Piper)
      * @param   int     $minutes    Número de minutos antes de evento para recordatorio
      *
      * @return  void
@@ -624,8 +624,7 @@ SQL_UPDATE_EVENT;
         if ($engine === 'PIPER') {
             $sound = calendarPiperPrompt(calendarTtsText($this->_reminder_tts));
             if (!is_null($sound)) return array("Application: Playback\nData: $sound\n", $sound);
-            $engine = calendarTtsEngine(FALSE, FALSE);
-            if (is_null($engine) && isFestivalActive()) $engine = 'Festival';
+            $engine = calendarTtsEngine(FALSE);
             if (is_null($engine))
                 throw new FailedEventUpdateException(_tr('Could not generate the reminder audio with the Piper voice engine'));
         }
@@ -633,7 +632,8 @@ SQL_UPDATE_EVENT;
             return array("Application: AGI\nData: picotts.agi,\"$tts\",$plang\n", NULL);
         if ($engine === 'FLITE')
             return array("Application: AGI\nData: ".calendarTtsAppData('FLITE', $tts)."\n", NULL);
-        return array("Application: Festival\nData: $tts\nSet: TTS=$tts\n", NULL);
+        // Sin motor no se programa una llamada muda
+        throw new FailedEventUpdateException(_tr('Text to speech is not available (install the Piper voice engine)'));
     }
 
     /* Borra el audio de Piper del texto $tts cuando ya ningún evento lo usa (el nombre depende solo de
