@@ -66,7 +66,12 @@ class FakeDB {
     var $lastId = 7;
     var $events = array();
     var $writes = array();
+    var $failWrites = FALSE;    // TRUE: INSERT y UPDATE de events fallan, como con la base bloqueada
     function genQuery($sql, $params = array()) {
+        if ($this->failWrites && preg_match('/^\s*(INSERT INTO|UPDATE) events/i', $sql)) {
+            $this->errMsg = 'database is locked';
+            return FALSE;
+        }
         if (stripos($sql, 'INSERT INTO events') !== FALSE) {
             $this->writes[] = 'INSERT';
             $this->events[$this->lastId] = array('asterisk_call' => $params[7], 'recording' => $params[8]);
@@ -235,6 +240,31 @@ check($sound2 !== '' && $sound2 !== $sound && is_file("$sound2.wav") && !is_file
 $evB->borrarEvento();
 check(!is_file("$sound2.wav") && count((array)glob("$scratch/spool/outgoing/*")) == 0,
     'deleting the event removes its call file and its audio');
+
+// Si la base de datos falla al guardar, el audio recién generado no queda huérfano en disco
+clear_outgoing();
+$db->failWrites = TRUE;
+list($c, $ev) = save_reminder_event($cal, 'RP-base caida');
+$db->failWrites = FALSE;
+check(strpos($c, 'EXCEPTION: database is locked') === 0, 'a database failure while saving is reported', $c);
+check(count(wavs('reminder-*')) == 0 && count((array)glob(CALENDAR_TTS_SOUNDS.'/*.piper.wav')) == 0
+    && count((array)glob("$scratch/spool/outgoing/*")) == 0,
+    'a database failure while saving leaves no orphan reminder audio and no call file', implode(', ', wavs()));
+// … pero conserva el audio que otro evento guardado ya usa con el mismo texto
+list($c, $evD) = save_reminder_event($cal, 'RP-compartido');
+$soundD = sound_of($c);
+$db->failWrites = TRUE;
+list($c2, $ev) = save_reminder_event($cal, 'RP-compartido');
+$db->failWrites = FALSE;
+check(strpos($c2, 'EXCEPTION: ') === 0 && $soundD !== '' && is_file("$soundD.wav"),
+    'a database failure keeps an audio another saved event still uses', $c2);
+// … y una actualización fallida conserva el audio del texto ya guardado
+$db->failWrites = TRUE;
+list($c2, $evD) = save_reminder_event($cal, 'RP-compartido', $evD);
+$db->failWrites = FALSE;
+check(strpos($c2, 'EXCEPTION: ') === 0 && is_file("$soundD.wav"), 'a failed update keeps the audio of its stored text', $c2);
+$evD->borrarEvento();
+check(!is_file("$soundD.wav"), 'deleting the last event that uses an audio still removes it');
 
 // 3 y 4. Si Piper falla y no hay otro motor: error, nada guardado, registro sin el texto
 clear_outgoing();

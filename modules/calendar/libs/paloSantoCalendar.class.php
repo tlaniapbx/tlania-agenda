@@ -520,7 +520,12 @@ SQL_UPDATE_EVENT;
         if ($r === FALSE) {
             /* Aquí lo mejor sería dejar propagar la excepción PDO, pero paloDB
              * se la traga, así que se crea una nueva. */
-            throw new FailedEventUpdateException($this->_DB->errMsg);
+            $sError = $this->_DB->errMsg;
+            /* El evento no se escribió: el audio generado arriba se borra si ningún evento guardado
+             * lo usa (otro evento con el mismo texto, o este mismo antes del cambio, lo conserva). */
+            if (!is_null($recordatorio) && !is_null($recordatorio[1]))
+                $this->_purgarAudioRecordatorio($this->_reminder_tts);
+            throw new FailedEventUpdateException($sError);
         }
         if (is_null($this->_id)) $this->_id = $this->_DB->getLastInsertId();
 
