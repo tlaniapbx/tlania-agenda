@@ -156,7 +156,6 @@ $arrLangModule=array(
 	"Text to Speech" => "Перетворення Тексту в Мовлення",
 	"Search in Address Book" => "Пошук в Адресній Книзі",
 	"Listen" => "Послухати",
-	"Festival is not up" => "Служба фестивалю (синтез мовлення) не працює. Щоб активувати його, перейдіть до <a href='?menu=festival'>АТС->Інструменти->Фестиваль</a>",
 	"Click here to listen" => "Натисніть тут щоб послухати",
 	"Deleting" => "Видалення",
 	"Sending Request" => "Надсилання Запиту",

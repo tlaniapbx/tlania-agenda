@@ -183,7 +183,7 @@ function error_log_text() { return (string)@file_get_contents(dirname(CALENDAR_P
 function clear_outgoing() { foreach ((array)glob(dirname(CALENDAR_TTS_SOUNDS).'/spool/outgoing/*') as $f) unlink($f); }
 
 // AG-1: con Piper y sus voces instalados, el recordatorio se programa con la voz de Piper
-check(function_exists('calendarTtsEngine') && calendarTtsEngine(FALSE) === 'PIPER',
+check(function_exists('calendarTtsEngine') && calendarTtsEngine() === 'PIPER',
     'AG-1: Piper with its voices is the text to speech engine');
 list($c, $evA) = save_reminder_event($cal, 'Junta de "equipo", a las diez');
 check(strpos($c, 'EXCEPTION') !== 0 && strpos($c, "Channel: Local/101@from-internal\n") === 0,
@@ -319,7 +319,7 @@ check(strpos(error_log_text(), 'calendar: piper failed (exit -1, timeout yes)') 
 
 // AG-1: sin ningún motor, el mensaje no pide picotts, flite ni festival
 unlink("$scratch/bin/piper");
-check(calendarTtsEngine(FALSE) === NULL, 'without Piper and the old engines there is no text to speech engine');
+check(calendarTtsEngine() === NULL, 'without Piper and the old engines there is no text to speech engine');
 list($c, $ev) = save_reminder_event($cal, 'Sin motor');
 check(strpos($c, 'EXCEPTION: ') === 0 && stripos($c, 'picotts') === FALSE && stripos($c, 'flite') === FALSE
     && stripos($c, 'festival') === FALSE && strpos($c, 'Piper') !== FALSE,
@@ -329,8 +329,35 @@ check(strpos($c, 'EXCEPTION: ') === 0 && stripos($c, 'picotts') === FALSE && str
 file_put_contents("$scratch/bin/flite", "#!/bin/sh\nexit 0\n"); chmod("$scratch/bin/flite", 0755);
 file_put_contents("$scratch/bin/tlania-tts.agi", '');
 list($c, $ev) = save_reminder_event($cal, 'Hola');
-check(calendarTtsEngine(FALSE) === 'FLITE'
+check(calendarTtsEngine() === 'FLITE'
     && strpos($c, "Application: AGI\nData: tlania-tts.agi,\"Hola\",flite,".base64_encode(CALENDAR_FLITE).",\n") !== FALSE,
     'without Piper, flite through tlania-tts.agi is still used', $c);
+
+/* S8 (beta.2): Piper es el motor de texto a voz de la Agenda en lugar de Festival, que la distribución
+ * no instala. Ya no se detecta festival.service ni se escribe «Application: Festival»; picotts y flite
+ * quedan solo como respaldo cuando Piper falta o falla. */
+unlink("$scratch/bin/flite"); unlink("$scratch/bin/tlania-tts.agi");
+check(!function_exists('isFestivalActive'), 'S8: the Festival service is no longer probed');
+check(calendarTtsEngine() === NULL, 'S8: without Piper or a fallback engine there is no engine (never Festival)',
+    var_export(calendarTtsEngine(), TRUE));
+check(strpos((string)file_get_contents("$repo/modules/calendar/libs/paloSantoCalendar.class.php"), 'Application: Festival') === FALSE
+    && preg_match("/festival\\.service|'Festival'/i", (string)file_get_contents("$repo/modules/calendar/libs/calendarutils.lib.php")) === 0,
+    'S8: no call file or test call is built for Festival');
+// Piper va primero aunque haya motores de respaldo instalados
+foreach (array('flite', 'pico2wave') as $b) { file_put_contents("$scratch/bin/$b", "#!/bin/sh\nexit 0\n"); chmod("$scratch/bin/$b", 0755); }
+file_put_contents("$scratch/bin/tlania-tts.agi", '');
+file_put_contents("$scratch/bin/picotts.agi", '');
+set_piper($piperOk);
+clear_outgoing();
+list($c, $ev) = save_reminder_event($cal, 'RP-piper primero');
+check(calendarTtsEngine() === 'PIPER' && strpos($c, "\nApplication: Playback\nData: ".CALENDAR_TTS_SOUNDS.'/reminder-') !== FALSE,
+    'S8: Piper is used first even when picotts and flite are installed', $c);
+$ev->borrarEvento();
+// Comportamiento previo: si Piper falla, el respaldo picotts sigue funcionando
+set_piper($piperFails);
+list($c, $ev) = save_reminder_event($cal, 'RP-respaldo');
+check(strpos($c, "Application: AGI\nData: picotts.agi,\"RP-respaldo\",es-ES\n") !== FALSE,
+    'S8: when Piper fails the picotts fallback is still used', $c);
+foreach (array('flite', 'pico2wave', 'tlania-tts.agi', 'picotts.agi') as $b) unlink("$scratch/bin/$b");
 
 exit($fails ? 1 : 0);

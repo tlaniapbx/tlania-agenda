@@ -544,17 +544,18 @@ section('reminder policy', function () use ($scratch) {
     check('preview: text with line breaks refused, no AMI request', is_string($msg) && count($GLOBALS['ami_actions']) == 0);
     // AMI separa las cabeceras Variable y los datos de la aplicación por comas: el texto TTS
     // nunca debe convertirse en variables adicionales ni en escrituras de funciones del dialplan
-    check('preview: Festival data has no argument separators',
-        function_exists('calendarTtsAppData') && calendarTtsAppData('Festival', 'hi,CALLERID(num)=5551234|x') === 'hi CALLERID(num)=5551234 x');
+    check('preview: plain text data has no argument separators',
+        function_exists('calendarTtsAppData') && calendarTtsAppData('', 'hi,CALLERID(num)=5551234|x') === 'hi CALLERID(num)=5551234 x');
     check('preview: picotts data keeps the text quoted without commas',
         function_exists('calendarTtsAppData') && calendarTtsAppData('AGI', 'hi,there', 'en-US') === 'picotts.agi,"hi there",en-US');
     check('preview: flite data runs tlania-tts.agi with the flite engine (EL10 has no festival)',
         function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'tlania-tts.agi,"hi there x",flite,'.base64_encode(CALENDAR_FLITE).',');
     $cu = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     // AG-1: el mensaje sin motor nombra Piper, el motor de la distribución (calendar_piper_reminder_test.php)
-    check('preview: flite is tried before festival and the error message names Piper',
+    // S8: Festival ya no se usa; flite es el último respaldo
+    check('preview: flite is the last fallback (no Festival) and the error message names Piper',
         strpos($cu, "calendarTtsAppData('FLITE'") !== false
-        && strpos($cu, "calendarTtsAppData('FLITE'") < strpos($cu, 'isFestivalActive()) {')
+        && strpos($cu, 'isFestivalActive') === false
         && strpos($cu, 'install the Piper voice engine') !== false);
     $src = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     check('preview: no Variable header built from the TTS text', strpos($src, '"TTS=$tts"') === FALSE);
