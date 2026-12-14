@@ -24,7 +24,7 @@
  * El calendario de la Agenda mostraba en inglés los meses («December 2026»), los días de las
  * columnas («MON»), los botones («today», «month», «week», «day») y el aviso al borrar un evento
  * («Are you sure this event should be removed?») aunque el resto de la página estuviera en
- * español (falla AGE-001 de la guía de capacitación).
+ * español.
  *
  * Uso: php tests/calendar_spanish_test.php   (AGENDA_REPO=<copia> para probar otro árbol)
  * Termina con 1 cuando alguna verificación falla.
@@ -80,7 +80,7 @@ check(preg_match('/fullCalendar\(\$\.extend\(\{/', $js) && strpos($js, "typeof a
 check(strpos($js, "monthNamesShort: fc.monthNamesShort") !== false && strpos($js, 'dayNamesMin: fc.dayNamesMin') !== false,
     'el calendario pequeño de la izquierda también recibe meses y días traducidos');
 
-// QA-023: el diálogo «Crear Nuevo Evento» y el calendario pequeño dejaban textos de jQuery UI en inglés
+// El diálogo «Crear Nuevo Evento» y el calendario pequeño dejaban textos de jQuery UI en inglés
 // (botón de cerrar «Close», flechas «Prev»/«Next»)
 if (is_file($lib)) {
     $l = calendar_fullcalendar_lang();
@@ -92,7 +92,7 @@ check(strpos($js, 'prevText: fc.prevText') !== false && strpos($js, 'nextText: f
     'el calendario pequeño recibe las flechas traducidas');
 check(preg_match('/\$\(\'#calendar_eventdialog\'\)\.dialog\(\{\s*autoOpen: false,[^}]*closeText: fc\.closeText/s', $js) === 1,
     'el diálogo de eventos recibe el texto de cerrar traducido');
-// A-08 (recorrido de alpha.6): la fila de eventos de todo el día de las vistas Semana y Día decía «all-day»
+// La fila de eventos de todo el día de las vistas Semana y Día decía «all-day»
 if (is_file($lib)) {
     $l = calendar_fullcalendar_lang();
     check(($l['allDayText'] ?? '') === 'todo el día', 'la fila de todo el día dice «todo el día» en español');

@@ -22,7 +22,7 @@
  */
 /*
  * Ortografía de los catálogos en español de la Agenda.
- * A-15 (recorrido de alpha.6): la Libreta de Direcciones decía «Contacto en la compañia» (sin acento) en
+ * La Libreta de Direcciones decía «Contacto en la compañia» (sin acento) en
  * Nuevo Contacto y en la vista de un contacto.
  *
  * Uso: php tests/spanish_spelling_test.php   (AGENDA_REPO=<copia> para probar otro árbol)

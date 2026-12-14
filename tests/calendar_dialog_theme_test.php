@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * A-09 (recorrido de alpha.6): el diálogo «Nuevo Evento» del calendario usaba colores y controles fuera del
+ * El diálogo «Nuevo Evento» del calendario usaba colores y controles fuera del
  * tema: botones celestes en las fechas y en el selector de color, «Guardar» y «Cancelar» blancos con texto
  * celeste (blancos sobre negro en tlania3), el selector «Recordar» nativo y el contador «140» suelto.
  * jQuery UI coloca el diálogo fuera de .neo-module-content, donde el tema no estiliza los controles; el

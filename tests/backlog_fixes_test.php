@@ -103,7 +103,7 @@ function update_contact_error($docroot, $type)
 }
 
 $res = update_contact_error($docroot, 'internal');
-check('N1: updateContact on the internal book refused with PARAMERROR',
+check('updateContact on the internal book refused with PARAMERROR',
     is_array($res) && $res['r'] === FALSE && isset($res['err']['fc']) && $res['err']['fc'] === 'PARAMERROR'
     && stripos($res['err']['fd'], 'internal') !== FALSE, var_export($res, TRUE));
 $res = update_contact_error($docroot, 'bogus');
@@ -128,20 +128,20 @@ function rest_csrf_case(array $server, array $session = array())
 }
 
 $host = array('HTTP_HOST' => 'pbx.example:8443');
-check('N4: API client without browser headers accepted (Basic auth)', rest_csrf_case($host) === TRUE);
-check('N4: session-less cross-site browser request refused',
+check('API client without browser headers accepted (Basic auth)', rest_csrf_case($host) === TRUE);
+check('session-less cross-site browser request refused',
     rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'cross-site')) === FALSE);
-check('N4: session-less same-site (other subdomain) browser request refused',
+check('session-less same-site (other subdomain) browser request refused',
     rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'same-site')) === FALSE);
-check('N4: session-less same-origin browser request accepted',
+check('session-less same-origin browser request accepted',
     rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'same-origin', 'HTTP_ORIGIN' => 'https://pbx.example:8443')) === TRUE);
-check('N4: user-initiated request (Sec-Fetch-Site none) accepted',
+check('user-initiated request (Sec-Fetch-Site none) accepted',
     rest_csrf_case($host + array('HTTP_SEC_FETCH_SITE' => 'none')) === TRUE);
-check('N4: foreign Origin without Sec-Fetch-Site refused',
+check('foreign Origin without Sec-Fetch-Site refused',
     rest_csrf_case($host + array('HTTP_ORIGIN' => 'https://evil.example')) === FALSE);
-check('N4: Origin "null" without Sec-Fetch-Site refused',
+check('Origin "null" without Sec-Fetch-Site refused',
     rest_csrf_case($host + array('HTTP_ORIGIN' => 'null')) === FALSE);
-check('N4: matching Origin without Sec-Fetch-Site accepted',
+check('matching Origin without Sec-Fetch-Site accepted',
     rest_csrf_case($host + array('HTTP_ORIGIN' => 'https://PBX.example:8443')) === TRUE);
 // comportamiento existente: una sesión de la GUI aún necesita la cabecera X-CSRF-Token
 $tok = str_repeat('a', 64);
@@ -162,16 +162,16 @@ function decode_words($s)
 }
 
 $a = AgendaMailer::formatAddress('bob@example.com', 'Bob "The Boss" Smith');
-check('N3: quoted ASCII display name is an encoded-word, not a broken quoted-string',
+check('quoted ASCII display name is an encoded-word, not a broken quoted-string',
     strpos($a, '=?UTF-8?') === 0 && substr_count($a, '"') === 0, $a);
-check('N3: encoded display name decodes to the original', decode_words(substr($a, 0, strrpos($a, ' <'))) === 'X: Bob "The Boss" Smith', $a);
+check('encoded display name decodes to the original', decode_words(substr($a, 0, strrpos($a, ' <'))) === 'X: Bob "The Boss" Smith', $a);
 $a = AgendaMailer::formatAddress('bob@example.com', 'Ana "A" Muñoz');
-check('N3: mixed ASCII/UTF-8 name with quotes fully encoded', strpos($a, '=?UTF-8?') === 0 && strpos($a, '"') === FALSE, $a);
+check('mixed ASCII/UTF-8 name with quotes fully encoded', strpos($a, '=?UTF-8?') === 0 && strpos($a, '"') === FALSE, $a);
 $long = str_repeat('Ñandú "x" ', 12);
 $enc = AgendaMailer::encodeText($long);
 $ok = TRUE;
 foreach (explode("\n", $enc) as $line) if (strlen(ltrim($line)) > 76) $ok = FALSE;
-check('N3: long encoded text folded into words of at most 76 chars', $ok && decode_words($enc) === 'X: '.trim($long), $enc);
+check('long encoded text folded into words of at most 76 chars', $ok && decode_words($enc) === 'X: '.trim($long), $enc);
 // comportamiento existente
 check('plain ASCII display name still quoted as is', AgendaMailer::formatAddress('bob@example.com', 'Bob') === '"Bob" <bob@example.com>');
 check('empty display name still gives a bare address', AgendaMailer::formatAddress('bob@example.com', '') === '<bob@example.com>');
@@ -180,7 +180,7 @@ check('non-ASCII subject still RFC 2047 encoded', decode_words(AgendaMailer::enc
 /* ------------------------------------------------------------------- ids de imagen */
 
 $src = (string)@file_get_contents("$modules/address_book/index.php");
-check('N5: new picture ids are not just the second-resolution timestamp',
+check('new picture ids are not just the second-resolution timestamp',
     strpos($src, '$idImg = date("YmdHis");') === FALSE
     && preg_match('/\$idImg = date\("YmdHis"\)\.\'_\'\.bin2hex\(random_bytes\(\d+\)\);/', $src) === 1);
 

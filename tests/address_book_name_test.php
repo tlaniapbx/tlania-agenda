@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * AGE-009 (registro de fallas de la interfaz, tlania-docs): en la Libreta de direcciones, directorio
+ * En la Libreta de direcciones, directorio
  * externo, la columna Nombre mostraba el apellido antes del nombre («del Centro Papelería»). Se toma la
  * expresión que arma $displayName en modules/address_book/index.php y se evalúa con un contacto de prueba:
  *   - directorio externo: nombre, espacio y apellido («Papelería del Centro»);
