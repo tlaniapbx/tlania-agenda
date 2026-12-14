@@ -552,7 +552,7 @@ section('reminder policy', function () use ($scratch) {
         function_exists('calendarTtsAppData') && calendarTtsAppData('FLITE', 'hi,there"x') === 'tlania-tts.agi,"hi there x",flite,'.base64_encode(CALENDAR_FLITE).',');
     $cu = file_get_contents(dirname(__DIR__).'/modules/calendar/libs/calendarutils.lib.php');
     // AG-1: el mensaje sin motor nombra Piper, el motor de la distribución (calendar_piper_reminder_test.php)
-    // S8: Festival ya no se usa; flite es el último respaldo
+    // Festival ya no se usa; flite es el último respaldo
     check('preview: flite is the last fallback (no Festival) and the error message names Piper',
         strpos($cu, "calendarTtsAppData('FLITE'") !== false
         && strpos($cu, 'isFestivalActive') === false
