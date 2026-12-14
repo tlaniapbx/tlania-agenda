@@ -116,40 +116,40 @@ $msgs = array();
 $r = searchCalendarContacts('gui', 'admin');
 check($r === array() && count($msgs) == 0, 'searchCalendarContacts raises no PHP notice'.(count($msgs) ? ': '.implode('; ', $msgs) : ''));
 
-// AGE-002: la confirmación de borrado es una pregunta con «¿?» y trato de usted
+// La confirmación de borrado es una pregunta con «¿?» y trato de usted
 $arrLangModule = array();
 include "$repo/modules/address_book/lang/es.lang";
 check(isset($arrLangModule['Are you sure you wish to delete the contact.'])
     && $arrLangModule['Are you sure you wish to delete the contact.'] === '¿Está seguro de eliminar el contacto?',
-    'AGE-002: delete confirmation is a question with opening and closing marks');
+    'delete confirmation is a question with opening and closing marks');
 
-// AGE-003: al cambiar el directorio, el formulario se envía a una dirección con el
+// Al cambiar el directorio, el formulario se envía a una dirección con el
 // select_directory_type elegido (antes conservaba el valor anterior en la barra)
 $tpl = file_get_contents("$repo/modules/address_book/themes/default/filter_adress_book.tpl");
 check(preg_match('/<select name="select_directory_type"[^>]*onchange="[^"]*this\.form\.action[^"]*select_directory_type=[^"]*this\.value[^"]*this\.form\.submit\(\)/', $tpl) === 1,
-    'AGE-003: directory select rewrites select_directory_type in the form action before submitting');
+    'directory select rewrites select_directory_type in the form action before submitting');
 // Comportamiento previo: el grid sigue construyendo su URL con el directorio mostrado
 $idx = file_get_contents("$repo/modules/address_book/index.php");
 check(strpos($idx, "'select_directory_type' => \$directory_type),") !== FALSE,
     'grid URL still carries the displayed directory type');
 
-// T3-25: con el formulario vacío, el aviso de validación mostraba llaves literales
+// Con el formulario vacío, el aviso de validación mostraba llaves literales
 // («{Los siguientes campos contienen errores}:»). El aviso se arma con
 // agendaValidationErrorMessage(): sin llaves y con los campos separados por comas.
 $src = extract_function("$repo/modules/address_book/index.php", 'agendaValidationErrorMessage');
-check($src !== NULL, 'T3-25: index.php defines agendaValidationErrorMessage()');
+check($src !== NULL, 'index.php defines agendaValidationErrorMessage()');
 if ($src !== NULL) {
     eval($src);
     $m = agendaValidationErrorMessage(array('First Name' => array(), 'Last Name' => array(), "Work's Phone Number" => array()));
     check(strpos($m, '{') === FALSE && strpos($m, '}') === FALSE,
-        'T3-25: validation message has no literal braces: '.$m);
+        'validation message has no literal braces: '.$m);
     check($m === "<b>The following fields contain errors:</b><br/>First Name, Last Name, Work&#039;s Phone Number",
-        'T3-25: validation message lists the escaped field labels separated by commas: '.$m);
+        'validation message lists the escaped field labels separated by commas: '.$m);
     check(agendaValidationErrorMessage(NULL) === '<b>The following fields contain errors:</b><br/>',
-        'T3-25: validation message without fields keeps only the heading');
+        'validation message without fields keeps only the heading');
 }
 check(strpos($idx, '"<b>{"') === FALSE && strpos($idx, '$strErrorMsg = agendaValidationErrorMessage($arrErrores);') !== FALSE,
-    'T3-25: save_adress_book builds its validation message with agendaValidationErrorMessage()');
+    'save_adress_book builds its validation message with agendaValidationErrorMessage()');
 
 // Comportamiento previo: el formulario externo sigue exigiendo Nombre, Apellido y Teléfono de
 // trabajo (también los exigen la importación CSV y la ayuda); un contacto completo valida y
@@ -182,32 +182,32 @@ if (is_file("$framework/libs/paloSantoForm.class.php")) {
 }
 
 
-// T3-38: la etiqueta del filtro aplicado mostraba los valores internos sin traducir
+// La etiqueta del filtro aplicado mostraba los valores internos sin traducir
 // («Filtro aplicado: Directorio Telefónico = external», «... telefono = 55»). Las dos etiquetas
 // se arman con agendaFilterLabels() con los textos del catálogo (Interno/Externo y el nombre del campo).
 $src = extract_function("$repo/modules/address_book/libs/agendaSecurity.lib.php", 'agendaFilterLabels');
-check($src !== NULL, 'T3-38: agendaSecurity.lib.php defines agendaFilterLabels()');
+check($src !== NULL, 'agendaSecurity.lib.php defines agendaFilterLabels()');
 if ($src !== NULL) {
     if (!function_exists('agendaFilterLabels')) eval($src);
     $combo = array('name' => 'Name', 'telefono' => "Work's Phone Number", 'last_name' => 'Last Name');
     $l = agendaFilterLabels('external', 'telefono', $combo, '55<b>');
     check($l[0] === 'Filter applied Phone Directory = External',
-        'T3-38: directory filter label shows the translated directory: '.$l[0]);
+        'directory filter label shows the translated directory: '.$l[0]);
     check($l[1] === "Filter applied Work's Phone Number = 55&lt;b&gt;",
-        'T3-38: field filter label shows the field label and the escaped pattern: '.$l[1]);
+        'field filter label shows the field label and the escaped pattern: '.$l[1]);
     $l = agendaFilterLabels('internal', NULL, array('name' => 'Name', 'telefono' => 'Extension'), NULL);
     check($l[0] === 'Filter applied Phone Directory = Internal',
-        'T3-38: internal directory filter label: '.$l[0]);
-    check($l[1] === 'Filter applied  = ', 'T3-38: without a search the field label stays empty: '.$l[1]);
+        'internal directory filter label: '.$l[0]);
+    check($l[1] === 'Filter applied  = ', 'without a search the field label stays empty: '.$l[1]);
     // el campo llega de $_POST: uno que no está en la lista se muestra escapado, nunca como HTML
     $l = agendaFilterLabels('internal', '<script>x</script>', array('name' => 'Name'), 'a');
     check($l[1] === 'Filter applied &lt;script&gt;x&lt;/script&gt; = a',
-        'T3-38: an unknown field from the request is escaped: '.$l[1]);
+        'an unknown field from the request is escaped: '.$l[1]);
 }
 foreach (array('address_book', 'calendar') as $mod) {
     $isrc = file_get_contents("$repo/modules/$mod/index.php");
     check(strpos($isrc, ' =  $directory_type ') === FALSE && strpos($isrc, 'agendaFilterLabels(') !== FALSE,
-        "T3-38: $mod/index.php builds its filter labels with agendaFilterLabels()");
+        "$mod/index.php builds its filter labels with agendaFilterLabels()");
 }
 
 exit($fails > 0 ? 1 : 0);

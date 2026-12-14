@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * AG-2 (validación de la beta.1): en «Nuevo Contacto», un error de validación (por ejemplo, solo el
+ * En «Nuevo Contacto», un error de validación (por ejemplo, solo el
  * Nombre) devolvía un formulario sin la fila Apellido ni los botones Contacto Privado/Público, porque
  * save_adress_book() no asignaba TYPE a la plantilla (new_adress_book.tpl muestra esas filas solo con
  * TYPE = external). El formulario devuelto debe ser el mismo de un contacto nuevo, con lo ya escrito.
@@ -120,28 +120,28 @@ function submit_new_contact($post)
     return $smarty->vars;
 }
 
-// AG-2: solo Nombre (y correo); el formulario vuelve como el de un contacto nuevo
+// Solo Nombre (y correo); el formulario vuelve como el de un contacto nuevo
 $post = array('type' => 'external', 'name' => 'RA-Contacto', 'last_name' => '', 'work_phone' => '',
     'email' => 'ra@example.com', 'address_book_options' => 'new_contact', 'address_book_status' => 'isPrivate', 'save' => 'Save');
 $v = submit_new_contact($post);
 check(isset($v['mb_message']) && strpos($v['mb_message'], 'Last Name') !== FALSE,
-    'AG-2: the validation error names the missing Last Name');
+    'the validation error names the missing Last Name');
 check(isset($v['TYPE']) && $v['TYPE'] === 'external',
-    'AG-2: the returned form keeps TYPE=external (Last Name row and Private/Public buttons)');
+    'the returned form keeps TYPE=external (Last Name row and Private/Public buttons)');
 check(isset($v['check_isPrivate']) && $v['check_isPrivate'] === 'checked'
     && (!isset($v['check_isPublic']) || $v['check_isPublic'] === ''),
-    'AG-2: the returned form keeps Private Contact selected');
-check(isset($v['ShowImg']) && $v['ShowImg'] == 0, 'AG-2: the returned form of a new contact shows no photo');
+    'the returned form keeps Private Contact selected');
+check(isset($v['ShowImg']) && $v['ShowImg'] == 0, 'the returned form of a new contact shows no photo');
 check(is_array(paloForm::$fetched) && paloForm::$fetched['tpl'] === 'new_adress_book.tpl'
     && paloForm::$fetched['data']['name'] === 'RA-Contacto' && paloForm::$fetched['data']['email'] === 'ra@example.com',
-    'AG-2: the returned form keeps what was typed');
+    'the returned form keeps what was typed');
 
-// AG-2: si eligió Contacto Público, el formulario devuelto lo conserva
+// Si eligió Contacto Público, el formulario devuelto lo conserva
 $post['address_book_status'] = 'isPublic';
 $v = submit_new_contact($post);
 check(isset($v['check_isPublic']) && $v['check_isPublic'] === 'checked'
     && (!isset($v['check_isPrivate']) || $v['check_isPrivate'] === ''),
-    'AG-2: the returned form keeps Public Contact selected');
+    'the returned form keeps Public Contact selected');
 
 // Comportamiento previo: «Nuevo Contacto» sin envío abre como contacto externo y privado
 $_GET = array(); $_POST = array();

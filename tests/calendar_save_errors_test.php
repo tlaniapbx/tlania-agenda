@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * T5-07: guardar un evento del calendario nunca falla en silencio.
+ * Guardar un evento del calendario nunca falla en silencio.
  *
  * Cubre, por el recurso REST que usa el diálogo (CalendarEvent::HTTP_POST):
  *  - un evento sin recordatorio se guarda igual que antes (misma fila, sin archivo de llamada);
@@ -266,8 +266,8 @@ check('the refused event is not stored', is_null(event_row('a-externo')));
 
 /* --------------------------------------------------------- sin motor de texto a voz */
 
-// alpha.6 no instala tlania-tts.agi (módulo tts retirado) ni pico2wave; festival no está activo;
-// sin Piper el aviso nombra el motor de la distribución, no paquetes retirados (AG-1)
+// La distribución no instala tlania-tts.agi (módulo tts retirado) ni pico2wave; festival no está activo;
+// sin Piper el aviso nombra el motor de la distribución, no paquetes retirados
 unlink("$scratch/tlania-tts.agi");
 $r = post_event('sin-motor', TRUE);
 $fd = error_detail($r);
